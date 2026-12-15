@@ -1,0 +1,8 @@
+node_modules
+dist
+.turbo
+coverage
+apps/web/public/legacy
+apps/web/public/assets
+apps/api/prisma/migrations
+package-lock.json

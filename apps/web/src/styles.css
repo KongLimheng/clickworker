@@ -1,0 +1,1255 @@
+body {
+  font-family: 'Inter', 'Noto Sans Khmer', sans-serif;
+}
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Khmer', sans-serif;
+}
+.hero-grid-old {
+  background-image: radial-gradient(rgba(0, 102, 204, 0.12) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.hero-tech {
+  background-color: #07142b;
+  background-image:
+    url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1600 900%22 preserveAspectRatio=%22xMidYMid slice%22%3E%3Cdefs%3E%3Cfilter id=%22g%22 x=%22-50%25%22 y=%22-50%25%22 width=%22200%25%22 height=%22200%25%22%3E%3CfeGaussianBlur stdDeviation=%223%22/%3E%3C/filter%3E%3C/defs%3E%3Cg stroke=%22%2338bdf8%22 stroke-opacity=%22.05%22 stroke-width=%221%22%3E%3Cpath d=%22M0 0V900%22/%3E%3Cpath d=%22M80 0V900%22/%3E%3Cpath d=%22M160 0V900%22/%3E%3Cpath d=%22M240 0V900%22/%3E%3Cpath d=%22M320 0V900%22/%3E%3Cpath d=%22M400 0V900%22/%3E%3Cpath d=%22M480 0V900%22/%3E%3Cpath d=%22M560 0V900%22/%3E%3Cpath d=%22M640 0V900%22/%3E%3Cpath d=%22M720 0V900%22/%3E%3Cpath d=%22M800 0V900%22/%3E%3Cpath d=%22M880 0V900%22/%3E%3Cpath d=%22M960 0V900%22/%3E%3Cpath d=%22M1040 0V900%22/%3E%3Cpath d=%22M1120 0V900%22/%3E%3Cpath d=%22M1200 0V900%22/%3E%3Cpath d=%22M1280 0V900%22/%3E%3Cpath d=%22M1360 0V900%22/%3E%3Cpath d=%22M1440 0V900%22/%3E%3Cpath d=%22M1520 0V900%22/%3E%3Cpath d=%22M0 0H1600%22/%3E%3Cpath d=%22M0 80H1600%22/%3E%3Cpath d=%22M0 160H1600%22/%3E%3Cpath d=%22M0 240H1600%22/%3E%3Cpath d=%22M0 320H1600%22/%3E%3Cpath d=%22M0 400H1600%22/%3E%3Cpath d=%22M0 480H1600%22/%3E%3Cpath d=%22M0 560H1600%22/%3E%3Cpath d=%22M0 640H1600%22/%3E%3Cpath d=%22M0 720H1600%22/%3E%3Cpath d=%22M0 800H1600%22/%3E%3Cpath d=%22M0 880H1600%22/%3E%3C/g%3E%3Cpath d=%22M800 160 L840 160 L840 120 L880 160 L880 100 L920 100 L1040 10%22 fill=%22none%22 stroke=%22%23ff4d4d%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M160 280 L160 160 L200 160 L200 200%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M1440 720 L1500 720 L1560 720 L1590 840 L1590 880 L1590 800 L1590 740%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M240 720 L280 760 L280 720 L280 680 L280 620%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M1240 840 L1360 890 L1360 770 L1440 850 L1440 890 L1440 890 L1440 810%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M1320 600 L1400 520 L1400 480 L1520 480 L1520 560 L1520 680%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M1040 40 L1040 10 L1120 90 L1120 10%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M1480 560 L1560 560 L1590 520 L1590 520%22 fill=%22none%22 stroke=%22%23ff4d4d%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M1440 840 L1560 890 L1590 890 L1590 810 L1590 850 L1590 810 L1590 890%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M320 280 L440 160 L500 160 L620 40 L620 10 L620 130 L620 50%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M1040 440 L1040 500 L1100 500 L1100 560 L1100 600 L1160 540 L1240 620%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M0 160 L10 80 L10 10 L10 50 L130 10 L250 10 L290 10%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M1200 800 L1260 800 L1320 800 L1380 740 L1460 740 L1460 700 L1500 700%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M1440 160 L1480 200 L1540 200 L1540 80%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M360 800 L440 880 L480 840 L600 840 L720 720 L800 640%22 fill=%22none%22 stroke=%22%23ff4d4d%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M200 160 L280 240 L340 180 L340 140%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M520 640 L520 680 L520 600 L600 600 L600 520 L600 600%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M560 680 L560 740 L560 860 L560 890 L560 770 L600 810%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M40 320 L100 380 L100 300 L180 220 L220 260 L220 300 L220 420%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M480 400 L520 360 L600 280 L640 280 L700 220%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M1200 200 L1240 240 L1360 120 L1400 80 L1400 140 L1400 180 L1400 300%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M360 760 L420 820 L420 760 L460 760 L520 760 L580 700 L580 740%22 fill=%22none%22 stroke=%22%23ff4d4d%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M640 240 L640 180 L640 100 L760 220 L760 260 L880 380%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M1480 640 L1480 580 L1480 520 L1480 480 L1540 420 L1540 380 L1540 440%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M360 600 L360 560 L480 680 L520 680%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M600 240 L640 240 L640 120 L640 80 L760 80 L820 140%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M680 560 L680 500 L680 420 L680 360 L740 300 L780 260 L900 140%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M800 80 L840 40 L840 120 L900 120 L960 180%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M640 160 L640 200 L760 80 L760 140 L760 260 L760 140 L880 260%22 fill=%22none%22 stroke=%22%23ff4d4d%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M480 440 L560 440 L640 440 L640 320 L680 280 L760 200%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M1320 760 L1320 720 L1380 720 L1420 720 L1500 800 L1560 800%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M680 160 L800 280 L800 400 L840 440 L880 480 L880 600 L960 600%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M40 800 L80 840 L80 780 L160 780%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M280 560 L400 680 L460 740 L520 740%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M280 200 L340 200 L340 280 L400 340 L520 460 L520 400%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M680 440 L720 480 L760 480 L760 420%22 fill=%22none%22 stroke=%22%23ff4d4d%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M1280 600 L1320 560 L1440 440 L1440 320 L1440 240%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M520 280 L520 340 L600 260 L660 260 L700 260 L820 380%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M400 40 L480 10 L480 10 L520 50%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M1160 200 L1280 320 L1360 320 L1440 400 L1440 320%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M600 40 L600 120 L600 160 L720 280 L840 280 L900 340%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M600 640 L680 640 L740 640 L780 600%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M1000 0 L1060 60 L1120 60 L1120 10 L1240 130 L1240 210%22 fill=%22none%22 stroke=%22%23ff4d4d%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M1560 800 L1590 800 L1590 740 L1590 700 L1590 640%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M200 0 L200 80 L320 80 L360 40%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Cpath d=%22M40 800 L120 720 L240 720 L280 720 L280 680%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.28%22 stroke-width=%221.5%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%22800%22 cy=%22160%22 r=%225%22 fill=%22%23ff4d4d%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22800%22 cy=%22160%22 r=%2211%22 fill=%22none%22 stroke=%22%23ff4d4d%22 stroke-opacity=%22.5%22%3E%3Canimate attributeName=%22r%22 values=%228;21;8%22 dur=%223s%22 repeatCount=%22indefinite%22/%3E%3Canimate attributeName=%22stroke-opacity%22 values=%22.6;0;.6%22 dur=%223s%22 repeatCount=%22indefinite%22/%3E%3C/circle%3E%3Ccircle cx=%221040%22 cy=%2210%22 r=%224%22 fill=%22%23ff4d4d%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22160%22 cy=%22280%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22200%22 cy=%22200%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221440%22 cy=%22720%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221590%22 cy=%22740%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22240%22 cy=%22720%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22280%22 cy=%22620%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221240%22 cy=%22840%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221440%22 cy=%22810%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221440%22 cy=%22810%22 r=%2211%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.5%22%3E%3Canimate attributeName=%22r%22 values=%228;21;8%22 dur=%224s%22 repeatCount=%22indefinite%22/%3E%3Canimate attributeName=%22stroke-opacity%22 values=%22.6;0;.6%22 dur=%224s%22 repeatCount=%22indefinite%22/%3E%3C/circle%3E%3Ccircle cx=%221320%22 cy=%22600%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221520%22 cy=%22680%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221040%22 cy=%2240%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221120%22 cy=%2210%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221480%22 cy=%22560%22 r=%223%22 fill=%22%23ff4d4d%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221590%22 cy=%22520%22 r=%223%22 fill=%22%23ff4d4d%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221440%22 cy=%22840%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221590%22 cy=%22890%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22320%22 cy=%22280%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22320%22 cy=%22280%22 r=%2210%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.5%22%3E%3Canimate attributeName=%22r%22 values=%227;20;7%22 dur=%225s%22 repeatCount=%22indefinite%22/%3E%3Canimate attributeName=%22stroke-opacity%22 values=%22.6;0;.6%22 dur=%225s%22 repeatCount=%22indefinite%22/%3E%3C/circle%3E%3Ccircle cx=%22620%22 cy=%2250%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221040%22 cy=%22440%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221240%22 cy=%22620%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%220%22 cy=%22160%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22290%22 cy=%2210%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221200%22 cy=%22800%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221500%22 cy=%22700%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221440%22 cy=%22160%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221540%22 cy=%2280%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221540%22 cy=%2280%22 r=%229%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.5%22%3E%3Canimate attributeName=%22r%22 values=%226;19;6%22 dur=%226s%22 repeatCount=%22indefinite%22/%3E%3Canimate attributeName=%22stroke-opacity%22 values=%22.6;0;.6%22 dur=%226s%22 repeatCount=%22indefinite%22/%3E%3C/circle%3E%3Ccircle cx=%22360%22 cy=%22800%22 r=%225%22 fill=%22%23ff4d4d%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22800%22 cy=%22640%22 r=%224%22 fill=%22%23ff4d4d%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22200%22 cy=%22160%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22340%22 cy=%22140%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22520%22 cy=%22640%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22600%22 cy=%22600%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22560%22 cy=%22680%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22600%22 cy=%22810%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%2240%22 cy=%22320%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%2240%22 cy=%22320%22 r=%2210%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.5%22%3E%3Canimate attributeName=%22r%22 values=%227;20;7%22 dur=%223s%22 repeatCount=%22indefinite%22/%3E%3Canimate attributeName=%22stroke-opacity%22 values=%22.6;0;.6%22 dur=%223s%22 repeatCount=%22indefinite%22/%3E%3C/circle%3E%3Ccircle cx=%22220%22 cy=%22420%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22480%22 cy=%22400%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22700%22 cy=%22220%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221200%22 cy=%22200%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221400%22 cy=%22300%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22360%22 cy=%22760%22 r=%223%22 fill=%22%23ff4d4d%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22580%22 cy=%22740%22 r=%225%22 fill=%22%23ff4d4d%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22640%22 cy=%22240%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22880%22 cy=%22380%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22880%22 cy=%22380%22 r=%2211%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.5%22%3E%3Canimate attributeName=%22r%22 values=%228;21;8%22 dur=%224s%22 repeatCount=%22indefinite%22/%3E%3Canimate attributeName=%22stroke-opacity%22 values=%22.6;0;.6%22 dur=%224s%22 repeatCount=%22indefinite%22/%3E%3C/circle%3E%3Ccircle cx=%221480%22 cy=%22640%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221540%22 cy=%22440%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22360%22 cy=%22600%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22520%22 cy=%22680%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22600%22 cy=%22240%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22820%22 cy=%22140%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22680%22 cy=%22560%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22900%22 cy=%22140%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22800%22 cy=%2280%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22800%22 cy=%2280%22 r=%2210%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.5%22%3E%3Canimate attributeName=%22r%22 values=%227;20;7%22 dur=%225s%22 repeatCount=%22indefinite%22/%3E%3Canimate attributeName=%22stroke-opacity%22 values=%22.6;0;.6%22 dur=%225s%22 repeatCount=%22indefinite%22/%3E%3C/circle%3E%3Ccircle cx=%22960%22 cy=%22180%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22640%22 cy=%22160%22 r=%224%22 fill=%22%23ff4d4d%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22880%22 cy=%22260%22 r=%223%22 fill=%22%23ff4d4d%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22480%22 cy=%22440%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22760%22 cy=%22200%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221320%22 cy=%22760%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221560%22 cy=%22800%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22680%22 cy=%22160%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22960%22 cy=%22600%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22960%22 cy=%22600%22 r=%229%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.5%22%3E%3Canimate attributeName=%22r%22 values=%226;19;6%22 dur=%226s%22 repeatCount=%22indefinite%22/%3E%3Canimate attributeName=%22stroke-opacity%22 values=%22.6;0;.6%22 dur=%226s%22 repeatCount=%22indefinite%22/%3E%3C/circle%3E%3Ccircle cx=%2240%22 cy=%22800%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22160%22 cy=%22780%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22280%22 cy=%22560%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22520%22 cy=%22740%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22280%22 cy=%22200%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22520%22 cy=%22400%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22680%22 cy=%22440%22 r=%224%22 fill=%22%23ff4d4d%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22760%22 cy=%22420%22 r=%225%22 fill=%22%23ff4d4d%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221280%22 cy=%22600%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221280%22 cy=%22600%22 r=%2210%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.5%22%3E%3Canimate attributeName=%22r%22 values=%227;20;7%22 dur=%223s%22 repeatCount=%22indefinite%22/%3E%3Canimate attributeName=%22stroke-opacity%22 values=%22.6;0;.6%22 dur=%223s%22 repeatCount=%22indefinite%22/%3E%3C/circle%3E%3Ccircle cx=%221440%22 cy=%22240%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22520%22 cy=%22280%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22820%22 cy=%22380%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22400%22 cy=%2240%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22520%22 cy=%2250%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221160%22 cy=%22200%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221440%22 cy=%22320%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22600%22 cy=%2240%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22900%22 cy=%22340%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22900%22 cy=%22340%22 r=%229%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.5%22%3E%3Canimate attributeName=%22r%22 values=%226;19;6%22 dur=%224s%22 repeatCount=%22indefinite%22/%3E%3Canimate attributeName=%22stroke-opacity%22 values=%22.6;0;.6%22 dur=%224s%22 repeatCount=%22indefinite%22/%3E%3C/circle%3E%3Ccircle cx=%22600%22 cy=%22640%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22780%22 cy=%22600%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221000%22 cy=%220%22 r=%224%22 fill=%22%23ff4d4d%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221240%22 cy=%22210%22 r=%223%22 fill=%22%23ff4d4d%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221560%22 cy=%22800%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%221590%22 cy=%22640%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22200%22 cy=%220%22 r=%223%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%22360%22 cy=%2240%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%2240%22 cy=%22800%22 r=%225%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Ccircle cx=%2240%22 cy=%22800%22 r=%2211%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-opacity=%22.5%22%3E%3Canimate attributeName=%22r%22 values=%228;21;8%22 dur=%225s%22 repeatCount=%22indefinite%22/%3E%3Canimate attributeName=%22stroke-opacity%22 values=%22.6;0;.6%22 dur=%225s%22 repeatCount=%22indefinite%22/%3E%3C/circle%3E%3Ccircle cx=%22280%22 cy=%22680%22 r=%224%22 fill=%22%2338bdf8%22 fill-opacity=%22.75%22/%3E%3Cg stroke=%22%2338bdf8%22 stroke-opacity=%22.35%22 fill=%22%230b2a55%22 fill-opacity=%22.5%22%3E%3Crect x=%221146%22 y=%22136%22 width=%2268%22 height=%2268%22 rx=%228%22/%3E%3Crect x=%221162%22 y=%22152%22 width=%2236%22 height=%2236%22 rx=%224%22 fill=%22none%22/%3E%3Cpath d=%22M1136 146h10M1214 146h10M1156 126v10M1156 204v10%22 fill=%22none%22/%3E%3Cpath d=%22M1136 162h10M1214 162h10M1172 126v10M1172 204v10%22 fill=%22none%22/%3E%3Cpath d=%22M1136 178h10M1214 178h10M1188 126v10M1188 204v10%22 fill=%22none%22/%3E%3Cpath d=%22M1136 194h10M1214 194h10M1204 126v10M1204 204v10%22 fill=%22none%22/%3E%3C/g%3E%3Cg stroke=%22%2338bdf8%22 stroke-opacity=%22.35%22 fill=%22%230b2a55%22 fill-opacity=%22.5%22%3E%3Crect x=%221296%22 y=%22606%22 width=%2268%22 height=%2268%22 rx=%228%22/%3E%3Crect x=%221312%22 y=%22622%22 width=%2236%22 height=%2236%22 rx=%224%22 fill=%22none%22/%3E%3Cpath d=%22M1286 616h10M1364 616h10M1306 596v10M1306 674v10%22 fill=%22none%22/%3E%3Cpath d=%22M1286 632h10M1364 632h10M1322 596v10M1322 674v10%22 fill=%22none%22/%3E%3Cpath d=%22M1286 648h10M1364 648h10M1338 596v10M1338 674v10%22 fill=%22none%22/%3E%3Cpath d=%22M1286 664h10M1364 664h10M1354 596v10M1354 674v10%22 fill=%22none%22/%3E%3C/g%3E%3Cg stroke=%22%2338bdf8%22 stroke-opacity=%22.35%22 fill=%22%230b2a55%22 fill-opacity=%22.5%22%3E%3Crect x=%22206%22 y=%22656%22 width=%2268%22 height=%2268%22 rx=%228%22/%3E%3Crect x=%22222%22 y=%22672%22 width=%2236%22 height=%2236%22 rx=%224%22 fill=%22none%22/%3E%3Cpath d=%22M196 666h10M274 666h10M216 646v10M216 724v10%22 fill=%22none%22/%3E%3Cpath d=%22M196 682h10M274 682h10M232 646v10M232 724v10%22 fill=%22none%22/%3E%3Cpath d=%22M196 698h10M274 698h10M248 646v10M248 724v10%22 fill=%22none%22/%3E%3Cpath d=%22M196 714h10M274 714h10M264 646v10M264 724v10%22 fill=%22none%22/%3E%3C/g%3E%3Cg stroke=%22%2338bdf8%22 stroke-opacity=%22.35%22 fill=%22%230b2a55%22 fill-opacity=%22.5%22%3E%3Crect x=%22666%22 y=%2286%22 width=%2268%22 height=%2268%22 rx=%228%22/%3E%3Crect x=%22682%22 y=%22102%22 width=%2236%22 height=%2236%22 rx=%224%22 fill=%22none%22/%3E%3Cpath d=%22M656 96h10M734 96h10M676 76v10M676 154v10%22 fill=%22none%22/%3E%3Cpath d=%22M656 112h10M734 112h10M692 76v10M692 154v10%22 fill=%22none%22/%3E%3Cpath d=%22M656 128h10M734 128h10M708 76v10M708 154v10%22 fill=%22none%22/%3E%3Cpath d=%22M656 144h10M734 144h10M724 76v10M724 154v10%22 fill=%22none%22/%3E%3C/g%3E%3Ctext x=%22138%22 y=%22347%22 font-family=%22monospace%22 font-size=%2214%22 fill=%22%237dd3fc%22 fill-opacity=%22.16%22%3E01001010 11010 0110%3C/text%3E%3Ctext x=%22248%22 y=%22112%22 font-family=%22monospace%22 font-size=%2214%22 fill=%22%237dd3fc%22 fill-opacity=%22.16%22%3E%7B %22role%22: %22developer%22, %22match%22: 0.96 %7D%3C/text%3E%3Ctext x=%22624%22 y=%22710%22 font-family=%22monospace%22 font-size=%2214%22 fill=%22%237dd3fc%22 fill-opacity=%22.16%22%3Econst hire = await ats.match(talent);%3C/text%3E%3Ctext x=%22344%22 y=%22315%22 font-family=%22monospace%22 font-size=%2214%22 fill=%22%237dd3fc%22 fill-opacity=%22.16%22%3ESELECT %2A FROM candidates WHERE skill IN (...)%3C/text%3E%3Ctext x=%22584%22 y=%22506%22 font-family=%22monospace%22 font-size=%2214%22 fill=%22%237dd3fc%22 fill-opacity=%22.16%22%3Egit commit -m %22new hire onboarded%22%3C/text%3E%3Ctext x=%221086%22 y=%22383%22 font-family=%22monospace%22 font-size=%2214%22 fill=%22%237dd3fc%22 fill-opacity=%22.16%22%3E%26lt;Candidate stage=%22Interview%22 /%26gt;%3C/text%3E%3C/svg%3E'),
+    radial-gradient(ellipse at 12% 18%, rgba(0, 102, 204, 0.4), transparent 55%),
+    radial-gradient(ellipse at 92% 85%, rgba(230, 0, 0, 0.24), transparent 50%),
+    linear-gradient(135deg, #050d1f 0%, #0b1f3a 55%, #0a2a55 100%);
+  background-size: cover, auto, auto, auto;
+  background-position: center;
+}
+.tech-bg {
+  background-image:
+    linear-gradient(rgba(0, 102, 204, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 102, 204, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.tb-glow {
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.55));
+}
+@keyframes tb-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.tb-float {
+  animation: tb-float 5s ease-in-out infinite;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+.post-job-hidden {
+  display: none !important;
+}
+.new-resume-hidden {
+  display: none !important;
+}
+/* Recommended applicants: scroll-snap slider, 1 / 2 / 3 cards per view, auto-advances */
+.reco-track {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  padding: 2px 2px 0.5rem;
+  margin: 0 -2px;
+}
+.reco-track::-webkit-scrollbar {
+  display: none;
+}
+.reco-track > article {
+  flex: 0 0 calc(100% - 4px);
+  scroll-snap-align: start;
+}
+@media (min-width: 640px) {
+  .reco-track > article {
+    flex-basis: calc((100% - 1rem) / 2 - 2px);
+  }
+}
+@media (min-width: 1024px) {
+  .reco-track > article {
+    flex-basis: calc((100% - 2rem) / 3 - 2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reco-track {
+    scroll-behavior: auto;
+  }
+}
+/* Unlock / payment modal: full-screen sheet on phones, two-column card on tablet & desktop */
+#pay-modal {
+  align-items: flex-start;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#pay-modal.flex {
+  display: flex;
+}
+#pay-modal .pay-card {
+  margin: auto;
+  width: 100%;
+  max-width: 28rem;
+  max-height: 100vh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0;
+}
+#pay-modal .pay-card.pay-wide {
+  max-width: 100%;
+}
+#pay-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+#pay-body .pay-head {
+  flex-shrink: 0;
+  padding: 1rem;
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+#pay-body .pay-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+#pay-body .pay-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 1rem;
+}
+#pay-body .pay-foot {
+  flex-shrink: 0;
+  padding: 0.75rem 1rem;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  border-top: 1px solid #e2e8f0;
+  background: #fff;
+}
+#pay-body input {
+  font-size: 16px;
+  min-width: 0;
+}
+#pay-body .pay-qr {
+  width: min(60vw, 13rem);
+  aspect-ratio: 1 / 1;
+}
+@media (min-width: 640px) {
+  #pay-modal {
+    padding: 1.5rem 1rem;
+  }
+  #pay-modal .pay-card {
+    max-height: calc(100dvh - 3rem);
+    border-radius: 1.5rem;
+  }
+  #pay-modal .pay-card.pay-wide {
+    max-width: 46rem;
+  }
+  #pay-body .pay-head,
+  #pay-body .pay-scroll,
+  #pay-body .pay-foot {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+  #pay-body .pay-scroll {
+    padding-top: 1.25rem;
+    padding-bottom: 1.25rem;
+  }
+  #pay-body input {
+    font-size: 14px;
+  }
+}
+/* Applicant portfolio modal: full-screen sheet on phones, wide card on desktop */
+#resume-detail-modal {
+  align-items: flex-start;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#resume-detail-modal.flex {
+  display: flex;
+}
+#resume-detail-modal .rd-card {
+  margin: auto;
+  width: 100%;
+  max-width: 42rem;
+  max-height: 100vh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0;
+}
+#resume-detail-modal .rd-card.rd-wide {
+  max-width: 72rem;
+}
+#rd-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.pf-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  background: #f8fafc;
+}
+/* Previous / next similar applicant arrows beside the profile modal (wide screens) */
+.rd-side {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 50;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 9999px;
+  background: #fff;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    transform 0.15s;
+}
+.rd-side:hover {
+  background: #1d6fe0;
+  color: #fff;
+  transform: translateY(-50%) scale(1.08);
+}
+#rd-prev {
+  left: calc(50% - 36rem - 3.75rem);
+}
+#rd-next {
+  right: calc(50% - 36rem - 3.75rem);
+}
+@media (min-width: 1280px) {
+  .rd-side.on {
+    display: flex;
+  }
+}
+.pf-tabs {
+  scrollbar-width: none;
+}
+.pf-tabs::-webkit-scrollbar {
+  display: none;
+}
+.pf-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  padding: 1rem;
+}
+.pf-h {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #0f172a;
+  margin-bottom: 0.75rem;
+}
+.pf-h i {
+  color: #1d6fe0;
+}
+@media (min-width: 640px) {
+  #resume-detail-modal {
+    padding: 1.5rem 1rem;
+  }
+  #resume-detail-modal .rd-card {
+    max-height: calc(100dvh - 3rem);
+    border-radius: 1.5rem;
+  }
+  .pf-card {
+    padding: 1.25rem;
+  }
+}
+/* Post-a-Job modal: responsive bottom-sheet on phones, centred card on tablet/desktop */
+#post-job-modal {
+  align-items: flex-start;
+  padding: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+#post-job-modal.flex {
+  display: flex;
+}
+#post-job-modal .pj-card {
+  margin: auto;
+  width: 100%;
+  max-width: 40rem;
+  max-height: 100vh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0;
+}
+#post-job-modal .pj-head {
+  flex-shrink: 0;
+  padding: 1rem;
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+#post-job-modal .pj-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+#post-job-modal .pj-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 1rem;
+}
+#post-job-modal .pj-foot {
+  flex-shrink: 0;
+  padding: 0.75rem 1rem;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  border-top: 1px solid #e2e8f0;
+  background: #fff;
+  display: flex;
+  gap: 0.75rem;
+}
+#post-job-modal .pj-foot button {
+  flex: 1 1 0;
+}
+#post-job-modal input,
+#post-job-modal select,
+#post-job-modal textarea {
+  font-size: 16px;
+  min-width: 0;
+} /* prevents iOS zoom-on-focus */
+#post-job-modal .pj-cover {
+  height: 8rem;
+}
+@media (min-width: 640px) {
+  #post-job-modal {
+    padding: 1.5rem 1rem;
+  }
+  #post-job-modal .pj-card {
+    max-height: calc(100dvh - 3rem);
+    border-radius: 1.5rem;
+  }
+  #post-job-modal .pj-head {
+    padding: 1.25rem 1.5rem;
+  }
+  #post-job-modal .pj-body {
+    padding: 1.5rem;
+  }
+  #post-job-modal .pj-foot {
+    padding: 1rem 1.5rem;
+    justify-content: flex-end;
+  }
+  #post-job-modal .pj-foot button {
+    flex: 0 0 auto;
+  }
+  #post-job-modal input,
+  #post-job-modal select,
+  #post-job-modal textarea {
+    font-size: 14px;
+  }
+  #post-job-modal .pj-cover {
+    height: 10rem;
+  }
+}
+@media (max-width: 380px) {
+  #post-job-modal .pj-foot {
+    flex-direction: column-reverse;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #post-job-modal .pj-cover {
+    height: 5rem;
+  }
+}
+
+/* Easy Apply modal: full-screen sheet on phones, centered card on tablets, 2-pane layout on desktop */
+#job-modal {
+  align-items: flex-end;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+#job-modal.flex {
+  display: flex;
+}
+#job-modal .jm-card {
+  width: 100%;
+  max-width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 0;
+  overflow: hidden;
+}
+#job-modal .jm-head {
+  flex-shrink: 0;
+  padding: 1rem;
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+#job-modal .jm-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+#job-modal .jm-info {
+  padding: 1rem;
+  min-width: 0;
+}
+#job-modal .jm-form {
+  padding: 1rem;
+  min-width: 0;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+#job-modal .jm-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 0.5rem -1rem -1rem;
+  padding: 0.75rem 1rem;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  background: #fff;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  gap: 0.75rem;
+}
+#job-modal .jm-foot button {
+  flex: 1 1 0;
+  justify-content: center;
+}
+#job-modal input {
+  font-size: 16px;
+  min-width: 0;
+  width: 100%;
+} /* prevents iOS zoom-on-focus */
+#job-modal input[type='file'] {
+  width: auto;
+}
+#job-modal .jm-cover {
+  height: 7rem;
+}
+@media (min-width: 640px) {
+  #job-modal {
+    align-items: center;
+    padding: 1.5rem 1rem;
+  }
+  #job-modal .jm-card {
+    max-width: 48rem;
+    height: auto;
+    max-height: calc(100dvh - 3rem);
+    border-radius: 1.5rem;
+  }
+  #job-modal .jm-head {
+    padding: 1.25rem 1.5rem;
+  }
+  #job-modal .jm-info,
+  #job-modal .jm-form {
+    padding: 1.5rem;
+  }
+  #job-modal .jm-foot {
+    margin: 0.5rem -1.5rem -1.5rem;
+    padding: 1rem 1.5rem;
+    justify-content: flex-end;
+  }
+  #job-modal .jm-foot button {
+    flex: 0 0 auto;
+  }
+  #job-modal input {
+    font-size: 14px;
+  }
+  #job-modal .jm-cover {
+    height: 9rem;
+  }
+}
+@media (min-width: 1024px) {
+  #job-modal .jm-card {
+    max-width: 64rem;
+    height: min(46rem, calc(100dvh - 3rem));
+  }
+  #job-modal .jm-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 25rem;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+  }
+  #job-modal .jm-info,
+  #job-modal .jm-form {
+    overflow-y: auto;
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+  #job-modal .jm-form {
+    border-top: 0;
+    border-left: 1px solid #e2e8f0;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #job-modal .jm-cover {
+    height: 5rem;
+  }
+}
+/* previous / next similar job */
+#job-modal .jm-navbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+#job-modal .jm-navbtn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+#job-modal .jm-count {
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  min-width: 2.75rem;
+  text-align: center;
+  color: #dbeafe;
+  white-space: nowrap;
+}
+#job-modal .jm-side {
+  display: none;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 9999px;
+  background: #fff;
+  color: #0066cc;
+  box-shadow: 0 10px 25px -8px rgba(0, 0, 0, 0.45);
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  z-index: 3;
+  transition:
+    transform 0.15s,
+    background 0.15s;
+}
+#job-modal .jm-side:hover {
+  background: #eff6ff;
+}
+#job-modal .jm-side.prev {
+  left: calc(50% - 32rem - 4.25rem);
+}
+#job-modal .jm-side.next {
+  right: calc(50% - 32rem - 4.25rem);
+}
+@media (min-width: 1180px) {
+  #job-modal .jm-side.on {
+    display: inline-flex;
+  }
+  #job-modal .jm-hnav {
+    display: none !important;
+  }
+}
+#job-modal.jm-single .jm-hnav,
+#job-modal.jm-single .jm-side {
+  display: none !important;
+}
+
+/* Company profile window */
+#company-modal {
+  align-items: flex-end;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+#company-modal.flex {
+  display: flex;
+}
+#company-modal .cm-card {
+  width: 100%;
+  max-width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  overflow: hidden;
+}
+#company-modal .cm-head {
+  flex-shrink: 0;
+  padding: 1rem;
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+#company-modal .cm-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 1rem;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+@media (min-width: 640px) {
+  #company-modal {
+    align-items: center;
+    padding: 1.5rem 1rem;
+  }
+  #company-modal .cm-card {
+    max-width: 52rem;
+    height: auto;
+    max-height: calc(100dvh - 3rem);
+    border-radius: 1.5rem;
+  }
+  #company-modal .cm-head {
+    padding: 1.25rem 1.5rem;
+  }
+  #company-modal .cm-body {
+    padding: 1.5rem;
+  }
+}
+.auth-only-hidden {
+  display: none !important;
+}
+/* Talent Board cards */
+/* LinkedIn-style profile cards: banner, big applicant photo, small resume photo row, pill actions */
+.tc {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #d9dee5;
+  border-radius: 14px;
+  overflow: hidden;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.tc:hover,
+.tc:focus-within {
+  box-shadow: 0 8px 24px -14px rgba(15, 23, 42, 0.45);
+  border-color: #b8c2cf;
+}
+.tc-sel {
+  border: 2px solid #34d399;
+}
+.tc-cover {
+  position: relative;
+  height: 76px;
+  background: linear-gradient(120deg, var(--c1), var(--c2));
+}
+.tc-mark {
+  display: none;
+}
+.tc-cat {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  max-width: 58%;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--c1);
+  font-size: 10px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tc-bm {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tc-bm.on {
+  background: #fbbf24;
+  color: #fff;
+}
+.tc-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+.tc-photo {
+  display: flex;
+  justify-content: center;
+  margin-top: -56px;
+  position: relative;
+}
+.tc-big {
+  width: 112px;
+  height: 112px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 3px solid #fff;
+  background: #f1f5f9;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+}
+.tc-name {
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1.25;
+  color: #0b1f3a;
+}
+.tc-head {
+  font-size: 14px;
+  color: #475569;
+  line-height: 1.35;
+  margin-top: 2px;
+  min-height: 2.7em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tc-loc {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 4px;
+}
+.tc-mutual {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  min-height: 34px;
+}
+.tc-small {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  object-fit: cover;
+  flex: none;
+  border: 1px solid #e2e8f0;
+  background: #f1f5f9;
+}
+.tc-mutual span {
+  font-size: 12px;
+  line-height: 1.3;
+  color: #64748b;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tc-facts {
+  display: none;
+  background: #f8fafc;
+  border-radius: 14px;
+  padding: 10px 4px;
+  text-align: center;
+}
+.tc-facts > div {
+  flex: 1;
+  min-width: 0;
+  padding: 0 6px;
+}
+.tc-facts > div + div {
+  border-left: 1px solid #e2e8f0;
+}
+.tc-facts small {
+  display: block;
+  font-size: 10px;
+  color: #64748b;
+}
+.tc-facts b {
+  display: block;
+  font-size: 12px;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+}
+.tc-summary,
+.tc-meta {
+  display: none;
+}
+.tc-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tc-actions > * {
+  width: 100%;
+  text-align: center;
+  border-radius: 999px !important;
+  padding-top: 9px !important;
+  padding-bottom: 9px !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc {
+    transition: none;
+  }
+  .tc:hover {
+    transform: none;
+  }
+}
+/* Job listing rows */
+.jl {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 18px;
+}
+.jl:hover {
+  border-color: #0066cc;
+  box-shadow: 0 10px 24px -16px rgba(0, 102, 204, 0.6);
+}
+.jl-logo {
+  width: 104px;
+  height: 80px;
+  flex: none;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 8px;
+}
+.jl-mono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0b1f3a;
+  color: #fff;
+  font-weight: 800;
+  font-size: 24px;
+}
+.jl-main {
+  flex: 1;
+  min-width: 0;
+}
+.jl-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .jl {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+  }
+  .jl-logo {
+    width: 64px;
+    height: 56px;
+    padding: 5px;
+    font-size: 18px;
+  }
+  .jl-main {
+    flex-basis: calc(100% - 80px);
+  }
+  .jl-side {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+/* Section heading icons */
+.h-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6em;
+  height: 1.6em;
+  margin-right: 0.4em;
+  border-radius: 0.45em;
+  background: #0066cc;
+  color: #fff;
+  font-size: 0.72em;
+  vertical-align: 0.12em;
+}
+.jl.jl-has-cover {
+  flex-wrap: wrap;
+  overflow: hidden;
+}
+.jl-cover {
+  flex: 0 0 calc(100% + 36px);
+  width: calc(100% + 36px);
+  margin: -18px -18px 0;
+  height: 150px;
+  object-fit: cover;
+}
+@media (max-width: 640px) {
+  .jl-cover {
+    flex-basis: calc(100% + 28px);
+    width: calc(100% + 28px);
+    margin: -14px -14px 0;
+    height: 110px;
+  }
+}
+/* Formatted job details */
+.jd {
+  font-size: 14px;
+  line-height: 1.75;
+  color: #334155;
+  overflow-wrap: anywhere;
+}
+.jd > * + * {
+  margin-top: 0.8em;
+}
+.jd h5 {
+  font-weight: 800;
+  font-size: 15px;
+  color: #0b1f3a;
+  margin-top: 1.3em;
+}
+.jd ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.jd li + li {
+  margin-top: 0.25em;
+}
+.jd strong {
+  color: #0f172a;
+  font-weight: 700;
+}
+/* List / box views */
+.vt {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: #f1f5f9;
+  border-radius: 12px;
+}
+.vt button {
+  padding: 6px 14px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+}
+.vt button[aria-pressed='true'] {
+  background: #0066cc;
+  color: #fff;
+}
+#jobs-grid,
+#talent-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+@media (min-width: 768px) {
+  #jobs-grid.view-box,
+  #talent-grid.view-box {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+@media (min-width: 1024px) {
+  #jobs-grid.view-box,
+  #talent-grid.view-box {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  #talent-grid.view-box {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+#jobs-grid.view-box .jl {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  overflow: hidden;
+}
+#jobs-grid.view-box .jl-cover {
+  flex: none;
+  align-self: center;
+}
+#jobs-grid.view-box .jl-main {
+  flex: 1 0 auto;
+  width: 100%;
+}
+#jobs-grid.view-box .jl-side {
+  width: 100%;
+  justify-content: space-between;
+}
+#jobs-grid.view-box .jl-side > button:nth-last-child(-n + 2) {
+  flex: 1;
+}
+/* Share + bookmark sit in the top-right corner of the card (box view, 2-column list, phones) */
+#jobs-grid.view-box .jl,
+#jobs-grid.view-list .jl {
+  position: relative;
+}
+#jobs-grid.view-box .jl-side > button:nth-child(-n + 2) {
+  position: absolute;
+  top: 18px;
+  z-index: 2;
+  background: #fff;
+}
+#jobs-grid.view-box .jl-side > button:nth-child(1) {
+  right: 66px;
+}
+#jobs-grid.view-box .jl-side > button:nth-child(2) {
+  right: 18px;
+}
+#jobs-grid.view-box .jl-main > h3 {
+  padding-right: 96px;
+}
+@media (min-width: 1024px) {
+  #jobs-grid.view-list .jl-side > button:nth-child(-n + 2) {
+    position: absolute;
+    top: 18px;
+    z-index: 2;
+    background: #fff;
+  }
+  #jobs-grid.view-list .jl-side > button:nth-child(1) {
+    right: 66px;
+  }
+  #jobs-grid.view-list .jl-side > button:nth-child(2) {
+    right: 18px;
+  }
+  #jobs-grid.view-list .jl-main > h3 {
+    padding-right: 96px;
+  }
+}
+@media (max-width: 640px) {
+  #jobs-grid .jl-side > button:nth-child(-n + 2) {
+    position: absolute;
+    top: 12px;
+    z-index: 2;
+    background: #fff;
+  }
+  #jobs-grid .jl-side > button:nth-child(1) {
+    right: 58px;
+  }
+  #jobs-grid .jl-side > button:nth-child(2) {
+    right: 12px;
+  }
+  #jobs-grid .jl-main > h3 {
+    padding-right: 96px;
+  }
+  #jobs-grid .jl {
+    position: relative;
+  }
+  #jobs-grid .jl-side {
+    justify-content: stretch;
+  }
+  #jobs-grid .jl-side > button:nth-last-child(-n + 2) {
+    flex: 1;
+  }
+}
+/* List view: 2 columns on desktop, actions drop to a row under the details */
+@media (min-width: 1024px) {
+  #jobs-grid.view-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  #jobs-grid.view-list .jl {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  #jobs-grid.view-list .jl-main {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  #jobs-grid.view-list .jl-side {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  #jobs-grid.view-list .jl-side > button:nth-last-child(-n + 2) {
+    flex: 1;
+  }
+}
+@media (min-width: 768px) {
+  #talent-grid.view-list .tc-cover {
+    height: 58px;
+  }
+  #talent-grid.view-list .tc-body {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr) 240px;
+    column-gap: 20px;
+    row-gap: 8px;
+    align-content: start;
+    padding-top: 16px;
+  }
+  #talent-grid.view-list .tc-body > * {
+    grid-column: 2;
+    margin-top: 0;
+  }
+  #talent-grid.view-list .tc-photo {
+    grid-column: 1;
+    grid-row: 1 / span 8;
+    align-self: start;
+    margin-top: -44px;
+  }
+  #talent-grid.view-list .tc-big {
+    width: 92px;
+    height: 92px;
+  }
+  #talent-grid.view-list .tc-body > .text-center {
+    text-align: left;
+  }
+  #talent-grid.view-list .tc-head {
+    min-height: 0;
+  }
+  #talent-grid.view-list .tc-body > .justify-center {
+    justify-content: flex-start;
+  }
+  #talent-grid.view-list .tc-facts {
+    display: flex;
+  }
+  #talent-grid.view-list .tc-summary,
+  #talent-grid.view-list .tc-meta {
+    display: block;
+  }
+  #talent-grid.view-list .tc-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  #talent-grid.view-list .tc-actions > * {
+    width: auto;
+    flex: 1 1 auto;
+  }
+  #talent-grid.view-list .tc-body > .mt-auto {
+    grid-column: 3;
+    grid-row: 1 / span 8;
+    align-self: start;
+  }
+}
+/* Sector counts */
+.cnt {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-left: 5px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b1f3a;
+  font-size: 10px;
+  font-weight: 800;
+  text-align: center;
+}
+.sc {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+}
+.sc[aria-pressed='true'] {
+  background: #0066cc;
+  color: #fff;
+}
+/* Login / create account */
+.auth-hero {
+  background: linear-gradient(135deg, #0b1f3a, #0066cc);
+  transition: background 0.6s;
+}
+.auth-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(2, 6, 23, 0.78), rgba(2, 6, 23, 0) 60%);
+}
+.auth-hero-icon {
+  position: absolute;
+  right: -40px;
+  top: 70px;
+  font-size: 360px;
+  color: #fff;
+  opacity: 0.09;
+  transition: opacity 0.4s;
+}
+.auth-bar {
+  display: block;
+  padding: 6px 0;
+  text-align: left;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.auth-bar.cur {
+  color: #fff;
+}
+.auth-bar b {
+  display: block;
+  margin-top: 7px;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.28);
+  overflow: hidden;
+}
+.auth-bar b i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #fff;
+}
+.auth-bar.done b i {
+  width: 100%;
+}
+.auth-bar.cur b i {
+  animation: authbar 4.5s linear forwards;
+}
+@keyframes authbar {
+  to {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-bar.cur b i {
+    animation: none;
+    width: 100%;
+  }
+}
+#qr-box svg {
+  width: 100%;
+  height: 100%;
+}

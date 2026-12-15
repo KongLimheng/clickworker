@@ -1,0 +1,12 @@
+@media print {
+  body > *:not(#dash-root) {
+    display: none !important;
+  }
+  #dash-root {
+    position: static !important;
+    overflow: visible !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

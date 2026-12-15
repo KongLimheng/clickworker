@@ -1,0 +1,109 @@
+import { inline } from '../legacy/inline';
+
+export default function SiteFooter() {
+  return (
+    <footer id="site-footer" className="bg-cwNavy text-slate-300 border-t border-slate-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-slate-800">
+          <div className="space-y-4">
+            <div className="inline-block bg-white rounded-xl px-3 py-2">
+              <a
+                href="#"
+                onClick={inline('return scrollToPageTop(event)')}
+                aria-label="Back to top"
+                title="Back to top"
+                className="block"
+              >
+                <img
+                  id="footer-logo"
+                  alt="ClickWorker – Smart Recruitment • Cloud ATS"
+                  className="h-12 w-auto"
+                />
+              </a>
+            </div>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              {
+                ' Technical Recruitment Service & Cloud Applicant Tracking System (ATS). Matching human talent with modern opportunities across Cambodia. '
+              }
+            </p>
+          </div>
+          <div>
+            <h4 className="font-display font-bold text-white text-sm mb-4">Platform</h4>
+            <ul className="space-y-2.5 text-xs">
+              <li>
+                <a href="#jobs" className="hover:text-white transition">
+                  Browse Open Positions
+                </a>
+              </li>
+              <li>
+                <a href="#how-it-works" className="hover:text-white transition">
+                  {'3 Core Pillars & Business Model'}
+                </a>
+              </li>
+              <li>
+                <a href="#ats-employer" className="hover:text-white transition">
+                  Cloud ATS Pipeline
+                </a>
+              </li>
+              <li>
+                <a href="#leadership" className="hover:text-white transition">
+                  About Us
+                </a>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-display font-bold text-white text-sm mb-4">#ClickWorker Ecosystem</h4>
+            <ul className="space-y-2 text-xs text-slate-400">
+              <li>
+                <span className="text-blue-400 font-bold">#1</span>
+                {' CLICK-WORKER (Talent Matching)'}
+              </li>
+              <li>
+                <span className="text-red-400 font-bold">#2</span>
+                {' CLICK-SYSTEM (Cloud ATS)'}
+              </li>
+              <li>
+                <span className="text-sky-400 font-bold">#3</span>
+                {' CLICK-TRAINING (Skill Growth)'}
+              </li>
+              <li>
+                <span className="text-emerald-400 font-bold">#4</span>
+                {' CLICK-TRIP (Community)'}
+              </li>
+              <li>
+                <span className="text-amber-400 font-bold">#5</span>
+                {' CLICK-LAND (Property & Space)'}
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-display font-bold text-white text-sm mb-4">{'Head Office & Contact'}</h4>
+            <ul className="space-y-2.5 text-xs text-slate-400">
+              <li className="flex items-start gap-2.5">
+                <i className="fa-solid fa-location-dot text-cwRed mt-0.5" />
+                <span>Phnom Penh, Kingdom of Cambodia</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <i className="fa-solid fa-globe text-cwBlue" />
+                <span>www.clickworker.com.kh</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <i className="fa-solid fa-envelope text-cwBlue" />
+                <span>hr@clickworker.com.kh</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <i className="fa-brands fa-telegram text-sky-400" />
+                <span>@ClickWorkerKH</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+          <p>© 2026 Clickworker Co., Ltd. (#ClickWorker). All rights reserved.</p>
+          <p>Powered by #Click-System Cloud ATS</p>
+        </div>
+      </div>
+    </footer>
+  );
+}

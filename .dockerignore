@@ -1,0 +1,17 @@
+node_modules
+dist
+.turbo
+coverage
+.git
+.env
+.env.*
+apps/api/storage
+apps/api/uploads
+apps/web/src
+apps/web/public
+apps/web/index.html
+apps/web/vite.config.ts
+apps/web/tsconfig.json
+apps/web/tailwind.config.js
+apps/web/postcss.config.js
+*.log

@@ -1,0 +1,565 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SEEKER
+  EMPLOYER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum WorkType {
+  FULL_TIME
+  PART_TIME
+  FREELANCE
+  REMOTE
+  CONTRACT
+}
+
+enum JobType {
+  FULL_TIME
+  PART_TIME
+  FREELANCE
+  CONTRACT
+  INTERNSHIP
+}
+
+enum JobStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+  EXPIRED
+  CLOSED
+}
+
+enum SalaryPeriod {
+  MONTH
+  HOUR
+  YEAR
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ResumeStatus {
+  AVAILABLE
+  OPEN_TO_WORK
+  HIRED
+  INACTIVE
+}
+
+enum ApplicationStage {
+  APPLIED
+  SKILL_SCREENED
+  INTERVIEW
+  OFFER
+  HIRED
+  REJECTED
+  WITHDRAWN
+}
+
+enum PurchaseStatus {
+  PENDING
+  PAID
+  FREE
+  REFUNDED
+}
+
+enum PayoutStatus {
+  PENDING
+  APPROVED
+  PAID
+  REJECTED
+}
+
+enum FileKind {
+  CV
+  CERTIFICATE
+  PORTFOLIO
+  IMAGE
+  OTHER
+}
+
+enum FileVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum StorageProvider {
+  LOCAL
+  S3
+}
+
+enum ChatSenderRole {
+  SEEKER
+  EMPLOYER
+}
+
+model User {
+  id               String     @id @default(uuid())
+  role             Role
+  status           UserStatus @default(ACTIVE)
+  email            String?    @unique
+  phone            String?
+  phoneNormalized  String?    @unique
+  passwordHash     String
+  name             String?
+  photoUrl         String?
+  telegram         String?
+  linkedin         String?
+  location         String?
+  headline         String?
+  preferredWorkType WorkType?
+  skills           String[]   @default([])
+  languages        String[]   @default([])
+  yearsExperience  Int?
+
+  // Employer / company profile (used when role = EMPLOYER)
+  companyName      String?
+  companySlug      String?    @unique
+  companyLogoUrl   String?
+  contactName      String?
+  contactTitle     String?
+  companySector    String?
+  companySize      String?
+  companyAddress   String?
+  companyWebsite   String?
+  companyDescription String?
+  freeResumeUnlocks Int       @default(0)
+
+  // Seeker payout details
+  bankName         String?
+  bankAccountName  String?
+  bankAccountNumber String?
+  bankKhqrUrl      String?
+
+  lastLoginAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  jobs              Job[]               @relation("EmployerJobs")
+  resumes           Resume[]            @relation("ResumeOwner")
+  reviewedResumes   Resume[]            @relation("ResumeReviewer")
+  applications      Application[]       @relation("SeekerApplications")
+  savedJobs         SavedJob[]
+  bookmarks         BookmarkedResume[]
+  atsCandidates     AtsCandidate[]      @relation("AtsEmployer")
+  purchasesAsEmployer Purchase[]        @relation("PurchaseEmployer")
+  purchasesAsOwner  Purchase[]          @relation("PurchaseOwner")
+  verifiedPurchases Purchase[]          @relation("PurchaseVerifier")
+  payouts           PayoutRequest[]     @relation("PayoutUser")
+  processedPayouts  PayoutRequest[]     @relation("PayoutProcessor")
+  refreshTokens     RefreshToken[]
+  files             FileAsset[]
+  auditLogs         AuditLog[]
+  chatThreadsAsSeeker   ChatThread[]     @relation("ChatSeeker")
+  chatThreadsAsEmployer ChatThread[]     @relation("ChatEmployer")
+  chatMessages      ChatMessage[]
+
+  @@index([role, status])
+  @@index([companyName])
+}
+
+model Job {
+  id              String    @id @default(uuid())
+  employerId      String
+  title           String
+  khmerTitle      String?
+  companyName     String
+  companyLogoUrl  String?
+  category        String
+  type            JobType
+  status          JobStatus @default(DRAFT)
+  salaryMin       Int?
+  salaryMax       Int?
+  salaryCurrency  String    @default("USD")
+  salaryPeriod    SalaryPeriod @default(MONTH)
+  salaryNegotiable Boolean  @default(false)
+  location        String
+  posts           Int       @default(1)
+  schedule        String?
+  description     String
+  requirements    String[]  @default([])
+  benefits        String[]  @default([])
+  views           Int       @default(0)
+  publishedAt     DateTime?
+  expiresAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  employer       User            @relation("EmployerJobs", fields: [employerId], references: [id], onDelete: Cascade)
+  applications   Application[]
+  savedBy        SavedJob[]
+  atsCandidates  AtsCandidate[]
+  chatThreads    ChatThread[]
+
+  @@index([status, category])
+  @@index([status, publishedAt])
+  @@index([status, expiresAt])
+  @@index([employerId, status])
+  @@index([category])
+}
+
+model Resume {
+  id              String        @id @default(uuid())
+  ownerId         String
+  applicantName   String
+  photoUrl        String?
+  headline        String
+  khmerHeadline   String?
+  category        String
+  workType        WorkType
+  salaryMin       Int?
+  salaryMax       Int?
+  salaryCurrency  String        @default("USD")
+  salaryPeriod    SalaryPeriod  @default(MONTH)
+  salaryNegotiable Boolean      @default(false)
+  location        String
+  yearsExperience Int           @default(0)
+  skills          String[]      @default([])
+  languages       String[]      @default([])
+  summary         String        @default("")
+  background      String?
+  highlights      String[]      @default([])
+  tools           String?
+  availability    String?
+  phone           String?
+  email           String?
+  telegram        String?
+  linkedin        String?
+
+  status      ResumeStatus    @default(AVAILABLE)
+  published   Boolean         @default(false)
+  approval    ApprovalStatus?
+  reviewNote  String?
+  scheduledAt DateTime?
+  reviewedAt  DateTime?
+  reviewedById String?
+  publishedAt DateTime?
+  views       Int             @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner       User          @relation("ResumeOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  reviewer    User?         @relation("ResumeReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  experiences ResumeExperience[]
+  education   ResumeEducation[]
+  certifications ResumeCertification[]
+  files       ResumeFile[]
+  purchases   Purchase[]
+  applications Application[]
+  atsCandidates AtsCandidate[]
+  chatThreads ChatThread[]
+  bookmarks   BookmarkedResume[]
+
+  @@index([published, approval, category])
+  @@index([status, scheduledAt])
+  @@index([ownerId])
+  @@index([category])
+}
+
+model ResumeExperience {
+  id        String @id @default(uuid())
+  resumeId  String
+  title     String
+  company   String
+  period    String?
+  location  String?
+  duties    String[] @default([])
+  wins      String[] @default([])
+  sortOrder Int    @default(0)
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@index([resumeId, sortOrder])
+}
+
+model ResumeEducation {
+  id          String @id @default(uuid())
+  resumeId    String
+  degree      String
+  institution String
+  year        String?
+  sortOrder   Int    @default(0)
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@index([resumeId, sortOrder])
+}
+
+model ResumeCertification {
+  id        String @id @default(uuid())
+  resumeId  String
+  program   String
+  issuer    String
+  year      String?
+  sortOrder Int    @default(0)
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@index([resumeId, sortOrder])
+}
+
+model FileAsset {
+  id           String          @id @default(uuid())
+  ownerId      String
+  storageKey   String          @unique
+  originalName String
+  mimeType     String
+  size         Int
+  kind         FileKind        @default(OTHER)
+  visibility   FileVisibility  @default(PRIVATE)
+  provider     StorageProvider @default(LOCAL)
+  checksum     String?
+  createdAt    DateTime        @default(now())
+
+  owner         User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  resumeFiles   ResumeFile[]
+  payoutReceipts PayoutRequest[] @relation("PayoutReceipt")
+
+  @@index([ownerId, createdAt])
+}
+
+model ResumeFile {
+  id        String   @id @default(uuid())
+  resumeId  String
+  fileId    String
+  kind      FileKind @default(CV)
+  generated Boolean  @default(false)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  resume Resume    @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  file   FileAsset @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@unique([resumeId, fileId])
+  @@index([resumeId])
+  @@index([resumeId, kind])
+}
+
+model SavedJob {
+  id        String   @id @default(uuid())
+  userId    String
+  jobId     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobId])
+  @@index([jobId])
+}
+
+model BookmarkedResume {
+  id        String   @id @default(uuid())
+  userId    String
+  resumeId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, resumeId])
+  @@index([resumeId])
+}
+
+model Application {
+  id              String           @id @default(uuid())
+  jobId           String
+  seekerId        String
+  resumeId        String?
+  coverLetter     String?
+  expectedSalary  Int?
+  stage           ApplicationStage @default(APPLIED)
+  matchScore      Int?
+  employerNote    String?
+  rejectionReason String?
+  appliedAt       DateTime         @default(now())
+  stageUpdatedAt  DateTime         @default(now())
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  job    Job     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  seeker User    @relation("SeekerApplications", fields: [seekerId], references: [id], onDelete: Cascade)
+  resume Resume? @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  atsCandidate AtsCandidate?
+
+  @@unique([jobId, seekerId])
+  @@index([seekerId, stage])
+  @@index([stage])
+}
+
+model AtsCandidate {
+  id            String           @id @default(uuid())
+  employerId    String
+  resumeId      String
+  jobId         String?
+  applicationId String?          @unique
+  stage         ApplicationStage @default(APPLIED)
+  score         Int?
+  tag           String?
+  note          String?
+  scopeKey      String           @unique
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  employer    User         @relation("AtsEmployer", fields: [employerId], references: [id], onDelete: Cascade)
+  resume      Resume       @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  job         Job?         @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  application Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([employerId, stage])
+  @@index([resumeId])
+  @@index([jobId])
+}
+
+model ChatThread {
+  id                 String   @id @default(uuid())
+  resumeId           String
+  jobId              String?
+  seekerId           String
+  employerId         String
+  resumeHeadline     String?
+  companyName        String
+  contactName        String?
+  lastMessageAt      DateTime?
+  lastReadSeekerAt   DateTime @default(now())
+  lastReadEmployerAt DateTime @default(now())
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  resume   Resume       @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  job      Job?         @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  seeker   User         @relation("ChatSeeker", fields: [seekerId], references: [id], onDelete: Cascade)
+  employer User         @relation("ChatEmployer", fields: [employerId], references: [id], onDelete: Cascade)
+  messages ChatMessage[]
+
+  @@unique([employerId, resumeId])
+  @@index([seekerId, lastMessageAt])
+  @@index([employerId, lastMessageAt])
+}
+
+model ChatMessage {
+  id         String          @id @default(uuid())
+  threadId   String
+  senderId   String
+  senderRole ChatSenderRole
+  text       String
+  createdAt  DateTime        @default(now())
+
+  thread ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  sender User       @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
+  @@index([threadId, senderId, createdAt])
+}
+
+model Purchase {
+  id                String         @id @default(uuid())
+  resumeId          String
+  employerId        String
+  ownerId           String
+  amountCents       Int
+  listPriceCents    Int
+  ownerShareCents   Int
+  platformShareCents Int
+  status            PurchaseStatus @default(PENDING)
+  free              Boolean        @default(false)
+  activeKey         String?        @unique
+  idempotencyKey    String?        @unique
+  paymentRef        String?
+  txnId             String?
+  verifiedById      String?
+  verifiedAt        DateTime?
+  refundedAt        DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  resume     Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  employer   User   @relation("PurchaseEmployer", fields: [employerId], references: [id], onDelete: Cascade)
+  owner      User   @relation("PurchaseOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  verifiedBy User?  @relation("PurchaseVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@index([employerId, status])
+  @@index([ownerId, status])
+  @@index([resumeId])
+}
+
+model PayoutRequest {
+  id             String       @id @default(uuid())
+  userId         String
+  userName       String
+  amountCents    Int
+  resumeCount    Int          @default(0)
+  status         PayoutStatus @default(PENDING)
+  activeKey      String?      @unique
+  idempotencyKey String?      @unique
+  bankName       String?
+  accountName    String?
+  accountNumber  String?
+  hasKhqr        Boolean      @default(false)
+  khqrUrl        String?
+  receiptFileId  String?
+  rejectionReason String?
+  processedById  String?
+  processedAt    DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  user        User       @relation("PayoutUser", fields: [userId], references: [id], onDelete: Cascade)
+  processedBy User?      @relation("PayoutProcessor", fields: [processedById], references: [id], onDelete: SetNull)
+  receipt     FileAsset? @relation("PayoutReceipt", fields: [receiptFileId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+  ip        String?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  action     String
+  entityType String?
+  entityId   String?
+  metadata   Json?
+  ip         String?
+  userAgent  String?
+  requestId  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+  @@index([entityType, entityId])
+}
