@@ -9,8 +9,6 @@
       });
 
       renderAuthUI();
-      updateSavedCountUI();
-      filterJobs();
       renderAtsPipeline();
       updateApplicationsUI();
       renderCompanyGallery();

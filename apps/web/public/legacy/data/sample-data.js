@@ -52,31 +52,6 @@
       const benefitsPool = ["Yearly Bonus","Seniority Payment","All Public Holidays","NSSF Registered","Health Insurance","Meal Allowance","Transport Allowance","Professional Training Provided","Career Advancement","Performance Bonus","Paid Annual Leave","Free Lunch","Phone Allowance","Accommodation Support"];
       const levels = ["", "", "", "Senior ", "Junior ", "Assistant ", "Lead "];
 
-      // ---- Job postings ----
-      const now = Date.now();
-      const jobs = [];
-      const jobCount = GEN_JOB_TARGET - defaultJobs.length;   // original demo jobs + generated = 1,482
-      for (let i = 0; i < jobCount; i++) {
-        const sec = sectors[i % sectors.length], [titles, skills, base] = P[sec];
-        const type = pick(jobTypes), lv = pick(levels);
-        const title = lv + pick(titles);
-        const mult = lv === "Senior " || lv === "Lead " ? 1.5 : lv === "Junior " || lv === "Assistant " ? 0.8 : 1;
-        let lo = R(base * mult * (0.85 + rnd() * 0.5)), hi = R(lo * (1.2 + rnd() * 0.3));
-        if (type === "Part-time") { lo = R(lo * 0.5); hi = R(hi * 0.55); }
-        const company = `${pick(coPre)} ${pick(["Garment","Agro","Food","Retail","Tech","Construction","Medical","Logistics","Trading","Hospitality"])} ${pick(coSuf)}`;
-        const posts = int(1, 6);
-        const need = [pick(skills), pick(skills), pick(skills)].filter((x, k, a) => a.indexOf(x) === k).join(", ");
-        const bn = int(3, 4), ben = []; while (ben.length < bn) { const b = pick(benefitsPool); if (!ben.includes(b)) ben.push(b); }
-        const posted = now - int(0, 24) * DAY_MS - int(0, 23) * 36e5;
-        jobs.push({
-          id: 100001 + i, title, company, category: sec, type,
-          salary: `$${lo.toLocaleString("en-US")} – $${hi.toLocaleString("en-US")}`,
-          location: pick(cities), posts: `${posts} ${posts === 1 ? "Post" : "Posts"}`, schedule: pick(sched),
-          description: `${company} is hiring a ${title} to join its ${sec} team. Key skills: ${need}. ${int(1, 5)}+ year(s) of related experience is preferred; fresh graduates with strong motivation are welcome to apply.`,
-          benefits: ben, postedAt: posted, expiresAt: posted + JOB_LIFE_DAYS * DAY_MS, published: true, gen: true
-        });
-      }
-
       // ---- Applicant photos: illustrated avatars (no real people), generated as small SVGs ----
       const skinTones = ["#f1c9a5","#e0ac82","#c68a5e","#a86f45","#8d5a36"];
       const hairTones = ["#1b1b1f","#2b1d14","#3a2616","#111827"];
@@ -93,6 +68,7 @@
       }
 
       // ---- Applicants ----
+      const now = Date.now();
       const femaleNames = new Set(["Lina","Bopha","Sreyneang","Chanthou","Pisey","Sophea","Channary","Kunthea","Malis","Chenda","Sreymom","Thida","Chantha","Srey Pich","Sothea","Leakhena","Phalla","Nika","Sreylak"]);
       const people = [];
       const talentCount = GEN_TALENT_TARGET - defaultResumes.length;   // original demo resumes + generated = 982
@@ -119,14 +95,8 @@
       }
 
       // The 4 original demo resumes stay first; every resume without a photo gets one too
-      jobsData = jobsData.filter(j => !j.gen).concat(jobs);
       resumes = resumes.filter(r => !r.gen).concat(people);
       resumes.forEach(r => { if (!r.photo) { r.photo = avatarSvg(femaleNames.has(String(r.applicantName || r.ownerName || '').split(' ')[0])); r.gen_photo = true; } });
     })();
     let activeThreadId = null;
-
-    let activeCategory = 'ALL';
-    let showSavedOnly = false;
-    let selectedJobForModal = null;
-    let jobNav = { list: [], idx: 0 };   // similar jobs the Easy Apply window can step through
 

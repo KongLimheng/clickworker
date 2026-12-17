@@ -121,7 +121,7 @@
         candidate.stage = atsStages[currentIdx + 1];
         syncHireFromPipeline(candidate);
         const linkedApp = candidate.appId && myApplications.find(a => a.id === candidate.appId);
-        if (linkedApp) { linkedApp.stage = candidate.stage; saveToStorage(STORAGE_KEYS.APPS, myApplications); }
+        if (linkedApp) { linkedApp.stage = candidate.stage; }
         saveToStorage(STORAGE_KEYS.ATS, atsCandidates);
         renderAtsPipeline();
         updateApplicationsUI();

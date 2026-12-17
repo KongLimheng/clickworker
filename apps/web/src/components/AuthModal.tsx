@@ -311,7 +311,7 @@ export default function AuthModal() {
                   type="password"
                   id="forgot-pw"
                   autoComplete="new-password"
-                  placeholder="At least 4 characters"
+                  placeholder="At least 8 characters with a letter and a number"
                   className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cwBlue"
                 />
               </div>
@@ -436,7 +436,7 @@ export default function AuthModal() {
                       <input
                         type="password"
                         id="reg-seeker-password"
-                        placeholder="Create password (min 4 chars)"
+                        placeholder="Min 8 chars, with a letter and a number"
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cwBlue"
                       />
                     </div>
@@ -556,7 +556,7 @@ export default function AuthModal() {
                       <input
                         type="password"
                         id="reg-emp-password"
-                        placeholder="Create password (min 4 chars)"
+                        placeholder="Min 8 chars, with a letter and a number"
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cwBlue"
                       />
                     </div>

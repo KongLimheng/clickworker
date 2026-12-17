@@ -370,7 +370,7 @@
         <div class="flex gap-1.5 overflow-x-auto no-print">${tabs.map(t => `<button onclick="DASH.tab('${t[0]}')" class="px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap ${D.tab === t[0] ? 'bg-cwBlue text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'}"><i class="fa-solid ${t[2]} mr-1.5"></i>${t[1]}${t[0] === 'approvals' && pendingApprovals().length ? ` <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-cwRed text-white">${pendingApprovals().length}</span>` : ''}</button>`).join('')}</div>
         <div>${VIEWS[role][D.tab]()}</div></div>`;
   }
-  const save = () => { saveToStorage(STORAGE_KEYS.SELECTIONS, selections); saveToStorage(STORAGE_KEYS.ATS, atsCandidates); saveToStorage(STORAGE_KEYS.CHATS, chat); saveToStorage(STORAGE_KEYS.PURCHASES, purchases); saveToStorage(STORAGE_KEYS.PAYOUTS, payoutRequests); saveToStorage(STORAGE_KEYS.USERS, users); saveToStorage(STORAGE_KEYS.RESUMES, resumes); saveToStorage(STORAGE_KEYS.JOBS, jobsData); };
+  const save = () => { saveToStorage(STORAGE_KEYS.SELECTIONS, selections); saveToStorage(STORAGE_KEYS.ATS, atsCandidates); saveToStorage(STORAGE_KEYS.CHATS, chat); saveToStorage(STORAGE_KEYS.PURCHASES, purchases); saveToStorage(STORAGE_KEYS.PAYOUTS, payoutRequests); saveToStorage(STORAGE_KEYS.USERS, users); saveToStorage(STORAGE_KEYS.RESUMES, resumes); };
   const after = msg => { D.arm = ''; save(); fab(); try { refreshTalentViews(); } catch (e) {} try { filterJobs(); } catch (e) {} render(); if (msg) showToast(msg); };
   const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
@@ -439,7 +439,7 @@
         if (oldCompany && u.company !== oldCompany) jobsData.forEach(j => { if (j.company === oldCompany) j.company = u.company; }); }
       if (u.role === 'seeker') resumes.forEach(r => { if (r.ownerId === u.id) { r.ownerName = u.name; if (u.phone) r.phone = u.phone; r.email = u.email; } });
       if (pw) u.password = pw;
-      if (currentUser && currentUser.id === u.id) { currentUser = u; saveToStorage(STORAGE_KEYS.SESSION, currentUser); try { renderAuthUI(); } catch (e) {} }
+      if (currentUser && currentUser.id === u.id) { currentUser = u; try { renderAuthUI(); } catch (e) {} }
       D.uEdit = ''; after(pw ? 'User updated and password reset' : 'User updated'); },
     jOpen(id) { D.jEdit = id; if (id) D.jReco = ''; render(); },
     jSave(id) { const j = jobsData.find(x => String(x.id) === String(id)); if (!j) return; const g = k => $('je-' + k).value.trim();

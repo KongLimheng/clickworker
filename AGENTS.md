@@ -420,15 +420,38 @@ These notes describe the current implementation; they do not relax any rule abov
 - **Tests:** API unit tests live beside services as `*.service.test.ts`; integration tests
   are `*.int.test.ts` and use Testcontainers Postgres + Redis via
   `vitest.int.config.ts` / `vitest.int.global-setup.ts` (`npm run test:int -w @repo/api`).
-  Unit tests run with `npm test`; the web app currently has no test files.
+  Unit tests run with `npm test`; web unit tests live in `apps/web/src/**/*.test.ts`
+  (Vitest, node env) and also run under root `npm test`; `npm test -w @repo/web` runs web only.
 - **Docker:** `apps/api/Dockerfile` uses `turbo prune @repo/api --docker` then `npm ci`,
   builds `@repo/api` and its workspace dependencies, and runs `dist/server.js` with a
   `/healthz` check. Run the worker separately with `dist/worker.js`.
 - **Git hooks:** `.husky/pre-commit` runs `npx lint-staged`; `.husky/pre-push` runs
-  `npx turbo run typecheck test --affected`. The repository is initialized with `origin`
-  at `https://github.com/KongLimheng/clickworker.git`; run `npm install` or
+  `npx turbo run typecheck test --affected`. run `npm install` or
   `npm run prepare` to activate Husky after cloning.
 - **Environment:** all API variables are documented in root `.env.example` and validated
   in `packages/config`; never add ad-hoc env reads elsewhere.
-- **Known gaps:** UI is still on legacy localStorage screens; email queue has no handler;
-  S3 driver and multipart uploads lack automated integration coverage.
+- **Web auth/session:** `apps/web/src/auth/` + `src/lib/api.ts` own API login, register,
+  demo login, logout, refresh-cookie restore (access token in memory only), and profile
+  completion. Legacy `currentUser` is mapped from `ApiUser`; other screens and their
+  profile edit forms still use the legacy localStorage bridge. Forgot password and QR
+  login show unavailable messages until API endpoints exist. Web env `VITE_API_URL`
+  (default `http://localhost:4000/v1`) is validated in `apps/web/src/lib/env.ts`.
+- **Web jobs slice:** `apps/web/src/jobs/` (store, bridge, formatting) and the React
+  components `Jobs.tsx`, `JobSplit.tsx`, `JobModal.tsx`, `CompanyModal.tsx` and
+  `PostJobModal.tsx` own the job board, saved jobs, companies, Easy Apply and employer
+  posting through `/v1/jobs`, `/v1/applications`, `/v1/resumes` and `/v1/companies`. Legacy
+  `jobsData`/`savedJobIds`/`myApplications` arrays are read-only snapshots fed by the jobs
+  bridge; `cw_view_jobs`/`cw_view_talent` remain UI-only localStorage keys. Cover images
+  and the 24-hour job refresh are deferred.
+- **Known gaps:** non-auth screens still use legacy localStorage; email queue has no
+  handler; the S3 driver is unit-tested with a mocked AWS SDK but not against live S3.
+
+## 21. Code comments
+
+- Always add comments that explain how the code works.
+- Put a short docstring or header comment on every function, class, and module
+  describing what it does, its inputs, and its return value.
+- Comment non-obvious logic, algorithms, and workarounds inside the code, and
+  explain _why_ it's done that way, not just what the line does.
+- Keep comments accurate: when you change code, update its comments in the same edit.
+- Don't add comments that merely repeat the code (e.g. `i += 1  # add one to i`).

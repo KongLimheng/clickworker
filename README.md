@@ -7,8 +7,9 @@ workspaces and Turborepo.
 - **API:** REST under `/v1`, Zod 4 contracts, JWT access tokens + rotating refresh cookie,
   Swagger UI at `/docs`, Pino logging, local-disk or optional AWS S3 uploads, BullMQ
   maintenance worker.
-- **Web:** existing Vite/React frontend (screens still run on the legacy localStorage
-  bridge) plus a typed `ClickworkerApi` client scaffold wired to `@repo/contracts`.
+- **Web:** Vite/React frontend with an API-backed auth/session flow, a typed
+  `ClickworkerApi` client wired to `@repo/contracts`, and remaining screens still on the
+  legacy localStorage bridge (migrated feature by feature).
 - **Database:** PostgreSQL with Prisma migrations and an idempotent demo seed.
 
 Full endpoint reference: [docs/API.md](docs/API.md).  
@@ -113,6 +114,9 @@ Key settings:
 - `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX`, `REQUEST_BODY_LIMIT_BYTES`
 - `MAINTENANCE_INTERVAL_MINUTES`
 
+The web app reads `VITE_API_URL` (default `http://localhost:4000/v1`) from
+`apps/web/.env` and validates it in `apps/web/src/lib/env.ts`.
+
 ## Uploads
 
 Files are stored through a storage adapter (`apps/api/src/plugins/storage.ts`):
@@ -144,13 +148,17 @@ process.
 
 ## Testing
 
-- **Unit tests:** `npm test` — service tests with fake repositories/stubs, contract
-  helper logic, deterministic match scoring. No database required.
+- **Unit tests:** `npm test` — API service tests with fake repositories/stubs, contract
+  helper logic, deterministic match scoring, plus web unit tests for the API client,
+  auth session store, and legacy user mapping. No database required. Run web only with
+  `npm test -w @repo/web`.
 - **Integration tests:** `npm run test:int` — starts throwaway Postgres and Redis
   containers with Testcontainers, applies Prisma migrations, and drives routes with
   `app.inject()` (no ports opened). Requires a running Docker daemon.
 
-Both API test suites use Vitest. `npm run test:int` only runs in `@repo/api`.
+Unit and integration tests use Vitest. `npm run test:int` only runs in `@repo/api`.
+GitHub Actions CI (`.github/workflows/ci.yml`) runs `npm ci`, Prisma generate, lint,
+typecheck, unit tests, build, and integration tests on pushes to `main` and pull requests.
 
 ## Deployment notes
 
@@ -164,9 +172,11 @@ Both API test suites use Vitest. `npm run test:int` only runs in `@repo/api`.
 
 ## Known limitations / next steps
 
-- The React screens still use the legacy localStorage JavaScript bridge. `apps/web/src/lib/api.ts`
-  is the typed API client scaffold; wire each screen to the API feature by feature.
+- Auth and session state are API-backed (`apps/web/src/auth/`, `src/lib/api.ts`); the
+  remaining React screens still use the legacy localStorage JavaScript bridge. Wire each
+  screen to the API feature by feature. Forgot-password and QR login are not implemented
+  in the API yet and show unavailable messages.
 - The `email` queue name is reserved in `@repo/redis`, but no outbound email job handler
   is implemented yet; audit/auth flows work without email delivery.
 - The API/SQL migrations have only been exercised against local PostgreSQL 16 and
-  Testcontainers; S3 storage is implemented but not covered by automated tests.
+  Testcontainers; the S3 driver is unit-tested with a mocked AWS SDK, not against live S3.

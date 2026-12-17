@@ -201,7 +201,6 @@
           const shared = others.some(x => key(x.company) === oldKey);
           jobsData.forEach(j => { if (j.employerId === currentUser.id || (!shared && oldKey && key(j.company) === oldKey)) { j.company = company; j.employerId = currentUser.id; } });
           [...atsCandidates, ...selections, ...chat.threads].forEach(x => { if (x.employerId === currentUser.id) x.company = company; });
-          saveToStorage(STORAGE_KEYS.JOBS, jobsData);
           saveToStorage(STORAGE_KEYS.ATS, atsCandidates);
           saveToStorage(STORAGE_KEYS.SELECTIONS, selections);
           saveToStorage(STORAGE_KEYS.CHATS, chat);
@@ -215,7 +214,6 @@
         saveResumes();
       }
       saveToStorage(STORAGE_KEYS.USERS, users);
-      saveToStorage(STORAGE_KEYS.SESSION, currentUser);
       profileFormOpen = false;
       profilePhotoDraft = '';
       renderAuthUI();
@@ -311,7 +309,7 @@
                   <div class="text-xs font-bold text-cwNavy truncate">${sj.title}</div>
                   <div class="text-[11px] text-slate-500">${sj.salary} • ${sj.location}</div>
                 </div>
-                <button onclick="closeApplicationsDrawer(); openJobModal(${sj.id});" class="px-2.5 py-1.5 rounded-lg bg-cwBlueLight text-cwBlue text-[11px] font-bold shrink-0">
+                <button onclick="closeApplicationsDrawer(); openJobModal('${esc(sj.id)}');" class="px-2.5 py-1.5 rounded-lg bg-cwBlueLight text-cwBlue text-[11px] font-bold shrink-0">
                   Apply
                 </button>
               </div>

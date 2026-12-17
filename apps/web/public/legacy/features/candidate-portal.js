@@ -138,7 +138,6 @@
       const u = users.find(x => x.id === currentUser.id);
       if (u) u.bank = bank;
       saveToStorage(STORAGE_KEYS.USERS, users);
-      saveToStorage(STORAGE_KEYS.SESSION, currentUser);
       bankFormOpen = false;
       bankQrDraft = '';
       updateApplicationsUI();
@@ -149,7 +148,6 @@
       const u = users.find(x => x.id === currentUser.id);
       if (u) delete u.bank;
       saveToStorage(STORAGE_KEYS.USERS, users);
-      saveToStorage(STORAGE_KEYS.SESSION, currentUser);
       updateApplicationsUI();
     }
 
