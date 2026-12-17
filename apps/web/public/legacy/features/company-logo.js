@@ -57,7 +57,6 @@
       const u = users.find(x => x.id === currentUser.id);
       if (u) u.logo = currentUser.logo;
       saveToStorage(STORAGE_KEYS.USERS, users);
-      saveToStorage(STORAGE_KEYS.SESSION, currentUser);
       renderAuthUI();
       filterJobs();
       renderAtsPipeline();

@@ -1,22 +1,75 @@
-import type {
-  ApiErrorBody,
-  ApiUser,
-  ApplicationDto,
-  AtsCandidateDto,
-  AuthResponse,
-  ChatMessageDto,
-  ChatThreadDto,
-  EarningsSummary,
-  JobDto,
-  MetaDto,
-  Paginated,
-  PayoutDto,
-  PurchaseDto,
-  ResumeDto,
+/**
+ * Typed client for the Clickworker /v1 API. Every response is validated with
+ * the shared @repo/contracts schema and every 401 can trigger one refresh.
+ */
+import {
+  ApplicationListSchema,
+  ApplicationResponseSchema,
+  type ApplicationStageRequestSchema,
+  type ApplyRequestSchema,
+  AtsCandidateListSchema,
+  type AtsCandidateListQuerySchema,
+  AtsCandidateResponseSchema,
+  AuthResponseSchema,
+  ChatMessageListSchema,
+  ChatMessageResponseSchema,
+  ChatThreadListSchema,
+  type ChatThreadListQuerySchema,
+  ChatThreadResponseSchema,
+  ChatUnreadSchema,
+  type CreateAtsCandidateRequestSchema,
+  type CreateChatThreadRequestSchema,
+  type CreateJobRequestSchema,
+  type CreateResumeRequestSchema,
+  EarningsResponseSchema,
+  type EmployerProfileUpdateSchema,
+  ErrorResponseSchema,
+  FreePurchaseResponseSchema,
+  type JobApplicationsQuerySchema,
+  JobApplicationsResponseSchema,
+  type JobListQuerySchema,
+  JobListSchema,
+  JobResponseSchema,
+  KhqrPurchaseResponseSchema,
+  MetaSchema,
+  type MyApplicationsQuerySchema,
+  type MyJobsQuerySchema,
+  type MyResumesQuerySchema,
+  type PaginationQuerySchema,
+  type PayoutListQuerySchema,
+  PayoutListSchema,
+  PayoutRequestResponseSchema,
+  type PurchaseListQuerySchema,
+  PurchaseListSchema,
+  PurchaseResponseSchema,
+  type RegisterRequestSchema,
+  type RequestPayoutRequestSchema,
+  type ResumeListQuerySchema,
+  ResumeListSchema,
+  ResumeQuoteResponseSchema,
+  ResumeResponseSchema,
+  ResumeWithCompletenessSchema,
+  type SeekerProfileUpdateSchema,
+  type SendChatMessageRequestSchema,
+  type UpdateAtsCandidateRequestSchema,
+  type UpdateJobRequestSchema,
+  type UpdateResumeRequestSchema,
+  type UploadQuerySchema,
+  UploadResponseSchema,
+  UserResponseSchema,
+  type ApiErrorBody,
+  type ApiUser,
+  type AuthResponse,
+  type UploadDto,
 } from '@repo/contracts';
+import { z } from 'zod';
 
-const DEFAULT_BASE_URL = 'http://localhost:4000/v1';
+import { webEnv } from './env';
 
+/** A 401 from these endpoints means "bad credentials", not "refresh and retry". */
+const NO_REFRESH_PATHS = new Set(['/auth/login', '/auth/register', '/auth/refresh', '/auth/logout']);
+
+/** HTTP failure carrying the standard API error envelope fields. */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -33,28 +86,33 @@ export class ApiError extends Error {
   }
 }
 
-export interface JobFilters {
-  page?: number;
-  limit?: number;
-  q?: string;
-  category?: string;
-  type?: string;
-  location?: string;
-  minSalary?: number;
-  maxSalary?: number;
-  sort?: 'newest' | 'salary' | 'popular';
+/** The server answered, but not with the shape the shared contracts promise. */
+/** Raised when an API response does not match its shared contract schema. */
+export class ApiContractError extends Error {
+  constructor(
+    readonly path: string,
+    readonly zodError: z.ZodError,
+  ) {
+    super(`Unexpected response from ${path}`);
+    this.name = 'ApiContractError';
+  }
 }
 
-export interface ResumeFilters {
-  page?: number;
-  limit?: number;
-  q?: string;
-  category?: string;
-  workType?: string;
-  location?: string;
-  minExperience?: number;
-  sort?: 'newest' | 'salary' | 'experience';
+/** The browser could not reach the API at all (offline, DNS, CORS, server down). */
+/** Raised when fetch fails before an HTTP response is received. */
+export class ApiNetworkError extends Error {
+  constructor(cause: unknown) {
+    super('Could not reach the Clickworker API', { cause });
+    this.name = 'ApiNetworkError';
+  }
 }
+
+export type JobFilters = Partial<z.output<typeof JobListQuerySchema>>;
+export type ResumeFilters = Partial<z.output<typeof ResumeListQuerySchema>>;
+export type RegisterInput = z.input<typeof RegisterRequestSchema>;
+export type ProfileUpdateInput =
+  z.input<typeof SeekerProfileUpdateSchema> | z.input<typeof EmployerProfileUpdateSchema>;
+export type UploadOptions = Pick<z.input<typeof UploadQuerySchema>, 'kind' | 'visibility' | 'resumeId'>;
 
 function queryString(params?: object): string {
   if (!params) return '';
@@ -67,18 +125,27 @@ function queryString(params?: object): string {
   return encoded ? `?${encoded}` : '';
 }
 
+/** Turns an unknown JSON body into the standard error envelope when possible. */
+function toApiErrorBody(body: unknown): ApiErrorBody | null {
+  const parsed = ErrorResponseSchema.safeParse(body);
+  return parsed.success ? parsed.data : null;
+}
+
 /**
- * Typed client for the new API. The current screens still use the legacy
- * localStorage bridge, so this is a drop-in scaffold for the migration step:
+ * Typed, schema-validated client for the Clickworker API. Every response is
+ * parsed with the matching @repo/contracts schema, so a backend change fails
+ * here instead of leaking an unexpected shape into a screen.
  *
- *   api.setAccessToken(token);
- *   const jobs = await api.jobs.list({ category: 'Accounting & Audit' });
+ * Access tokens live in memory only. When a request returns 401, the client
+ * asks the registered refresh handler for a new token once and retries.
  */
 export class ClickworkerApi {
   readonly baseUrl: string;
   private accessToken: string | null = null;
+  private refreshHandler: (() => Promise<string | null>) | null = null;
+  private refreshInFlight: Promise<string | null> | null = null;
 
-  constructor(baseUrl: string = import.meta.env.VITE_API_URL ?? DEFAULT_BASE_URL) {
+  constructor(baseUrl: string = webEnv.apiUrl) {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
   }
 
@@ -86,183 +153,233 @@ export class ClickworkerApi {
     this.accessToken = token;
   }
 
-  private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  setRefreshHandler(handler: (() => Promise<string | null>) | null): void {
+    this.refreshHandler = handler;
+  }
+
+  /** Runs at most one refresh at a time; concurrent 401s share the same promise. */
+  private refreshAccessToken(): Promise<string | null> {
+    const handler = this.refreshHandler;
+    if (!handler) return Promise.resolve(null);
+    this.refreshInFlight ??= handler().finally(() => {
+      this.refreshInFlight = null;
+    });
+    return this.refreshInFlight;
+  }
+
+  private async send(path: string, init: RequestInit, allowRefresh = true): Promise<Response> {
     const headers = new Headers(init.headers);
-    if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+    // FormData must keep the browser-generated multipart boundary.
+    if (typeof init.body === 'string' && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
     if (this.accessToken) headers.set('Authorization', `Bearer ${this.accessToken}`);
 
-    const response = await fetch(`${this.baseUrl}${path}`, {
-      ...init,
-      headers,
-      credentials: 'include',
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${this.baseUrl}${path}`, {
+        ...init,
+        headers,
+        credentials: 'include',
+      });
+    } catch (error) {
+      throw new ApiNetworkError(error);
+    }
 
-    if (response.status === 204) return undefined as T;
-    const body = await response.json().catch(() => null);
-    if (!response.ok) throw new ApiError(response.status, body as ApiErrorBody | null);
-    return body as T;
+    const route = path.split('?')[0] ?? path;
+    if (response.status === 401 && allowRefresh && this.refreshHandler && !NO_REFRESH_PATHS.has(route)) {
+      const token = await this.refreshAccessToken();
+      if (token) {
+        this.accessToken = token;
+        return this.send(path, init, false);
+      }
+    }
+
+    return response;
   }
 
-  get<T>(path: string): Promise<T> {
-    return this.request<T>(path);
+  private async request<T>(schema: z.ZodType<T>, path: string, init: RequestInit = {}): Promise<T> {
+    const response = await this.send(path, init);
+
+    if (response.status === 204) {
+      const empty = schema.safeParse(undefined);
+      if (!empty.success) throw new ApiContractError(path, empty.error);
+      return empty.data;
+    }
+
+    const body: unknown = await response.json().catch(() => null);
+    if (!response.ok) throw new ApiError(response.status, toApiErrorBody(body));
+
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) throw new ApiContractError(path, parsed.error);
+    return parsed.data;
   }
 
-  post<T>(path: string, payload?: unknown): Promise<T> {
-    return this.request<T>(path, {
+  get<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+    return this.request(schema, path);
+  }
+
+  post<T>(
+    path: string,
+    schema: z.ZodType<T>,
+    payload?: unknown,
+    headers?: Record<string, string>,
+  ): Promise<T> {
+    return this.request(schema, path, {
       method: 'POST',
       ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
+      ...(headers ? { headers } : {}),
     });
   }
 
-  patch<T>(path: string, payload: unknown): Promise<T> {
-    return this.request<T>(path, { method: 'PATCH', body: JSON.stringify(payload) });
+  patch<T>(path: string, schema: z.ZodType<T>, payload: unknown): Promise<T> {
+    return this.request(schema, path, { method: 'PATCH', body: JSON.stringify(payload) });
   }
 
-  delete<T = void>(path: string): Promise<T> {
-    return this.request<T>(path, { method: 'DELETE' });
+  delete<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+    return this.request(schema, path, { method: 'DELETE' });
   }
 
-  async upload(
-    file: File,
-    options: { kind?: string; visibility?: 'PUBLIC' | 'PRIVATE'; resumeId?: string } = {},
-  ) {
+  /**
+   * Uploads one file as multipart/form-data and returns the stored file DTO.
+   * The access token is attached by send(); the browser sets Content-Type.
+   */
+  async upload(file: File, options: UploadOptions = {}): Promise<UploadDto> {
     const form = new FormData();
     form.append('file', file);
-    const headers = new Headers();
-    if (this.accessToken) headers.set('Authorization', `Bearer ${this.accessToken}`);
-    const response = await fetch(
-      `${this.baseUrl}/uploads${queryString({ kind: options.kind, visibility: options.visibility, resumeId: options.resumeId })}`,
-      { method: 'POST', body: form, headers, credentials: 'include' },
-    );
-    const body = await response.json().catch(() => null);
-    if (!response.ok) throw new ApiError(response.status, body as ApiErrorBody | null);
-    return body as { file: { id: string; url: string; name: string; mimeType: string; size: number } };
+    const response = await this.send(`/uploads${queryString(options)}`, {
+      method: 'POST',
+      body: form,
+    });
+    const body: unknown = await response.json().catch(() => null);
+    if (!response.ok) throw new ApiError(response.status, toApiErrorBody(body));
+    const parsed = UploadResponseSchema.safeParse(body);
+    if (!parsed.success) throw new ApiContractError('/uploads', parsed.error);
+    return parsed.data.file;
   }
 
   readonly auth = {
-    register: (payload: {
-      role: 'SEEKER' | 'EMPLOYER';
-      name?: string;
-      email?: string;
-      phone?: string;
-      password: string;
-      companyName?: string;
-      contactName?: string;
-    }) => this.post<AuthResponse>('/auth/register', payload),
-    login: (identifier: string, password: string) =>
-      this.post<AuthResponse>('/auth/login', { identifier, password }),
-    refresh: () => this.post<AuthResponse>('/auth/refresh'),
-    logout: () => this.post<void>('/auth/logout'),
-    me: () => this.get<{ user: ApiUser }>('/auth/me'),
+    register: (payload: RegisterInput): Promise<AuthResponse> =>
+      this.post('/auth/register', AuthResponseSchema, payload),
+    login: (identifier: string, password: string): Promise<AuthResponse> =>
+      this.post('/auth/login', AuthResponseSchema, { identifier, password }),
+    refresh: (): Promise<AuthResponse> => this.post('/auth/refresh', AuthResponseSchema),
+    logout: (): Promise<void> => this.post('/auth/logout', z.void()),
+    me: (): Promise<{ user: ApiUser }> => this.get('/auth/me', UserResponseSchema),
   };
 
-  readonly meta = () => this.get<MetaDto>('/meta');
+  readonly users = {
+    me: (): Promise<{ user: ApiUser }> => this.get('/users/me', UserResponseSchema),
+    updateMe: (payload: ProfileUpdateInput): Promise<{ user: ApiUser }> =>
+      this.patch('/users/me', UserResponseSchema, payload),
+  };
+
+  readonly meta = (): Promise<z.output<typeof MetaSchema>> => this.get('/meta', MetaSchema);
 
   readonly jobs = {
-    list: (filters?: JobFilters) => this.get<Paginated<JobDto>>(`/jobs${queryString(filters)}`),
-    get: (id: string) => this.get<{ job: JobDto }>(`/jobs/${id}`),
-    mine: (filters?: { page?: number; limit?: number; status?: string; q?: string }) =>
-      this.get<Paginated<JobDto>>(`/jobs/mine${queryString(filters)}`),
-    create: (payload: Record<string, unknown>) => this.post<{ job: JobDto }>('/jobs', payload),
-    update: (id: string, payload: Record<string, unknown>) =>
-      this.patch<{ job: JobDto }>(`/jobs/${id}`, payload),
-    publish: (id: string) => this.post<{ job: JobDto }>(`/jobs/${id}/publish`),
-    unpublish: (id: string) => this.post<{ job: JobDto }>(`/jobs/${id}/unpublish`),
-    renew: (id: string) => this.post<{ job: JobDto }>(`/jobs/${id}/renew`),
-    save: (id: string) => this.post<void>(`/jobs/${id}/save`),
-    unsave: (id: string) => this.delete(`/jobs/${id}/save`),
-    saved: (filters?: { page?: number; limit?: number }) =>
-      this.get<Paginated<JobDto>>(`/jobs/saved${queryString(filters)}`),
-    apply: (id: string, payload: { resumeId?: string; coverLetter?: string; expectedSalary?: number }) =>
-      this.post<{ application: ApplicationDto }>(`/jobs/${id}/apply`, payload),
-    applications: (id: string, filters?: { page?: number; limit?: number; stage?: string }) =>
-      this.get<Paginated<ApplicationDto> & { job: { id: string; title: string; companyName: string } }>(
-        `/jobs/${id}/applications${queryString(filters)}`,
-      ),
+    list: (filters?: JobFilters) => this.get(`/jobs${queryString(filters)}`, JobListSchema),
+    get: (id: string) => this.get(`/jobs/${id}`, JobResponseSchema),
+    mine: (filters?: Partial<z.output<typeof MyJobsQuerySchema>>) =>
+      this.get(`/jobs/mine${queryString(filters)}`, JobListSchema),
+    create: (payload: z.input<typeof CreateJobRequestSchema>) =>
+      this.post('/jobs', JobResponseSchema, payload),
+    update: (id: string, payload: z.input<typeof UpdateJobRequestSchema>) =>
+      this.patch(`/jobs/${id}`, JobResponseSchema, payload),
+    publish: (id: string) => this.post(`/jobs/${id}/publish`, JobResponseSchema),
+    unpublish: (id: string) => this.post(`/jobs/${id}/unpublish`, JobResponseSchema),
+    renew: (id: string) => this.post(`/jobs/${id}/renew`, JobResponseSchema),
+    save: (id: string) => this.post(`/jobs/${id}/save`, z.void()),
+    unsave: (id: string) => this.delete(`/jobs/${id}/save`, z.void()),
+    saved: (filters?: Partial<z.output<typeof PaginationQuerySchema>>) =>
+      this.get(`/jobs/saved${queryString(filters)}`, JobListSchema),
+    apply: (id: string, payload: z.input<typeof ApplyRequestSchema>) =>
+      this.post(`/jobs/${id}/apply`, ApplicationResponseSchema, payload),
+    applications: (id: string, filters?: Partial<z.output<typeof JobApplicationsQuerySchema>>) =>
+      this.get(`/jobs/${id}/applications${queryString(filters)}`, JobApplicationsResponseSchema),
   };
 
   readonly resumes = {
-    list: (filters?: ResumeFilters) => this.get<Paginated<ResumeDto>>(`/resumes${queryString(filters)}`),
-    get: (id: string) => this.get<{ resume: ResumeDto }>(`/resumes/${id}`),
-    mine: (filters?: { page?: number; limit?: number; status?: string; approval?: string }) =>
-      this.get<Paginated<ResumeDto>>(`/resumes/mine${queryString(filters)}`),
-    create: (payload: Record<string, unknown>) => this.post<{ resume: ResumeDto }>('/resumes', payload),
-    update: (id: string, payload: Record<string, unknown>) =>
-      this.patch<{ resume: ResumeDto }>(`/resumes/${id}`, payload),
-    submit: (id: string) => this.post<{ resume: ResumeDto }>(`/resumes/${id}/submit`),
-    remove: (id: string) => this.delete(`/resumes/${id}`),
-    quote: (id: string) =>
-      this.get<{ quote: { total: number; freeUnlocksLeft: number; hasPurchased: boolean } }>(
-        `/resumes/${id}/quote`,
-      ),
-    bookmark: (id: string) => this.post<void>(`/resumes/${id}/bookmark`),
-    unbookmark: (id: string) => this.delete(`/resumes/${id}/bookmark`),
+    list: (filters?: ResumeFilters) => this.get(`/resumes${queryString(filters)}`, ResumeListSchema),
+    get: (id: string) => this.get(`/resumes/${id}`, ResumeResponseSchema),
+    mine: (filters?: Partial<z.output<typeof MyResumesQuerySchema>>) =>
+      this.get(`/resumes/mine${queryString(filters)}`, ResumeListSchema),
+    create: (payload: z.input<typeof CreateResumeRequestSchema>) =>
+      this.post('/resumes', ResumeWithCompletenessSchema, payload),
+    update: (id: string, payload: z.input<typeof UpdateResumeRequestSchema>) =>
+      this.patch(`/resumes/${id}`, ResumeResponseSchema, payload),
+    submit: (id: string) => this.post(`/resumes/${id}/submit`, ResumeWithCompletenessSchema),
+    remove: (id: string) => this.delete(`/resumes/${id}`, z.void()),
+    quote: (id: string) => this.get(`/resumes/${id}/quote`, ResumeQuoteResponseSchema),
+    bookmark: (id: string) => this.post(`/resumes/${id}/bookmark`, z.void()),
+    unbookmark: (id: string) => this.delete(`/resumes/${id}/bookmark`, z.void()),
   };
 
   readonly applications = {
-    mine: (filters?: { page?: number; limit?: number; stage?: string }) =>
-      this.get<Paginated<ApplicationDto>>(`/applications/mine${queryString(filters)}`),
-    get: (id: string) => this.get<{ application: ApplicationDto }>(`/applications/${id}`),
-    setStage: (id: string, stage: string, extra?: { employerNote?: string; rejectionReason?: string }) =>
-      this.patch<{ application: ApplicationDto }>(`/applications/${id}/stage`, { stage, ...extra }),
-    withdraw: (id: string) => this.post<{ application: ApplicationDto }>(`/applications/${id}/withdraw`),
+    mine: (filters?: Partial<z.output<typeof MyApplicationsQuerySchema>>) =>
+      this.get(`/applications/mine${queryString(filters)}`, ApplicationListSchema),
+    get: (id: string) => this.get(`/applications/${id}`, ApplicationResponseSchema),
+    setStage: (id: string, payload: z.input<typeof ApplicationStageRequestSchema>) =>
+      this.patch(`/applications/${id}/stage`, ApplicationResponseSchema, payload),
+    withdraw: (id: string) => this.post(`/applications/${id}/withdraw`, ApplicationResponseSchema),
   };
 
   readonly ats = {
-    candidates: (filters?: { page?: number; limit?: number; stage?: string; jobId?: string; q?: string }) =>
-      this.get<Paginated<AtsCandidateDto> & { meta: { stageCounts: Record<string, number> } }>(
-        `/ats/candidates${queryString(filters)}`,
-      ),
-    add: (payload: {
-      resumeId: string;
-      jobId?: string;
-      stage?: string;
-      score?: number;
-      tag?: string;
-      note?: string;
-    }) => this.post<{ candidate: AtsCandidateDto }>('/ats/candidates', payload),
-    update: (id: string, payload: Record<string, unknown>) =>
-      this.patch<{ candidate: AtsCandidateDto }>(`/ats/candidates/${id}`, payload),
-    remove: (id: string) => this.delete(`/ats/candidates/${id}`),
+    candidates: (filters?: Partial<z.output<typeof AtsCandidateListQuerySchema>>) =>
+      this.get(`/ats/candidates${queryString(filters)}`, AtsCandidateListSchema),
+    add: (payload: z.input<typeof CreateAtsCandidateRequestSchema>) =>
+      this.post('/ats/candidates', AtsCandidateResponseSchema, payload),
+    update: (id: string, payload: z.input<typeof UpdateAtsCandidateRequestSchema>) =>
+      this.patch(`/ats/candidates/${id}`, AtsCandidateResponseSchema, payload),
+    remove: (id: string) => this.delete(`/ats/candidates/${id}`, z.void()),
   };
 
   readonly chat = {
-    threads: () => this.get<Paginated<ChatThreadDto>>('/chat/threads'),
-    start: (payload: { resumeId: string; jobId?: string; message?: string }) =>
-      this.post<{ thread: ChatThreadDto }>('/chat/threads', payload),
-    messages: (threadId: string, filters?: { page?: number; limit?: number }) =>
-      this.get<Paginated<ChatMessageDto>>(`/chat/threads/${threadId}/messages${queryString(filters)}`),
-    send: (threadId: string, text: string) =>
-      this.post<{ message: ChatMessageDto }>(`/chat/threads/${threadId}/messages`, { text }),
-    read: (threadId: string) => this.post<{ thread: ChatThreadDto }>(`/chat/threads/${threadId}/read`),
-    unreadCount: () => this.get<{ unread: number; threads: number }>('/chat/unread-count'),
+    threads: (filters?: Partial<z.output<typeof ChatThreadListQuerySchema>>) =>
+      this.get(`/chat/threads${queryString(filters)}`, ChatThreadListSchema),
+    start: (payload: z.input<typeof CreateChatThreadRequestSchema>) =>
+      this.post('/chat/threads', ChatThreadResponseSchema, payload),
+    messages: (threadId: string, filters?: Partial<z.output<typeof PaginationQuerySchema>>) =>
+      this.get(`/chat/threads/${threadId}/messages${queryString(filters)}`, ChatMessageListSchema),
+    send: (threadId: string, payload: z.input<typeof SendChatMessageRequestSchema>) =>
+      this.post(`/chat/threads/${threadId}/messages`, ChatMessageResponseSchema, payload),
+    read: (threadId: string) => this.post(`/chat/threads/${threadId}/read`, ChatThreadResponseSchema),
+    unreadCount: () => this.get('/chat/unread-count', ChatUnreadSchema),
   };
 
   readonly purchases = {
-    free: (resumeId: string) =>
-      this.post<{ purchase: PurchaseDto; freeUnlocksLeft: number }>('/purchases/free', { resumeId }),
-    khqr: (resumeId: string) =>
-      this.post<{
-        purchase: PurchaseDto;
-        payment: { reference: string; amount: number; instructions: string[] };
-      }>('/purchases/khqr', { resumeId }),
+    free: (resumeId: string, idempotencyKey?: string) =>
+      this.post(
+        '/purchases/free',
+        FreePurchaseResponseSchema,
+        { resumeId },
+        idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+      ),
+    khqr: (resumeId: string, idempotencyKey?: string) =>
+      this.post(
+        '/purchases/khqr',
+        KhqrPurchaseResponseSchema,
+        { resumeId },
+        idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+      ),
     confirm: (id: string, txnId: string) =>
-      this.post<{ purchase: PurchaseDto }>(`/purchases/${id}/confirm`, { txnId }),
-    cancel: (id: string) => this.delete(`/purchases/${id}`),
-    mine: () => this.get<Paginated<PurchaseDto>>('/purchases'),
+      this.post(`/purchases/${id}/confirm`, PurchaseResponseSchema, { txnId }),
+    cancel: (id: string) => this.delete(`/purchases/${id}`, z.void()),
+    mine: (filters?: Partial<z.output<typeof PurchaseListQuerySchema>>) =>
+      this.get(`/purchases${queryString(filters)}`, PurchaseListSchema),
   };
 
   readonly payouts = {
-    earnings: () => this.get<{ earnings: EarningsSummary }>('/payouts/earnings'),
-    mine: () => this.get<Paginated<PayoutDto>>('/payouts/mine'),
-    request: (payload: {
-      amount: number;
-      bankName?: string;
-      accountName?: string;
-      accountNumber?: string;
-      khqrUrl?: string;
-    }) => this.post<{ payout: PayoutDto; earnings: EarningsSummary }>('/payouts', payload),
-    cancel: (id: string) => this.delete(`/payouts/${id}`),
+    earnings: () => this.get('/payouts/earnings', EarningsResponseSchema),
+    mine: (filters?: Partial<z.output<typeof PayoutListQuerySchema>>) =>
+      this.get(`/payouts/mine${queryString(filters)}`, PayoutListSchema),
+    request: (payload: z.input<typeof RequestPayoutRequestSchema>, idempotencyKey?: string) =>
+      this.post(
+        '/payouts',
+        PayoutRequestResponseSchema,
+        payload,
+        idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+      ),
+    cancel: (id: string) => this.delete(`/payouts/${id}`, z.void()),
   };
 }
 

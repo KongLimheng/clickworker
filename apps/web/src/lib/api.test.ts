@@ -1,0 +1,234 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { ApiContractError, ApiError, ApiNetworkError, ClickworkerApi } from './api';
+
+/** HTTP-boundary tests for the schema-validated ClickworkerApi client. */
+const BASE_URL = 'http://api.test/v1';
+
+/** Builds a JSON Response for fetch mocks. */
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+const EMPTY_META = {
+  sectors: [],
+  cities: [],
+  benefits: [],
+  jobTypes: [],
+  workTypes: [],
+  stages: [],
+  banks: [],
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('ClickworkerApi', () => {
+  it('parses responses with the shared contract schema and builds query strings', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const list = { data: [], meta: { page: 2, limit: 10, total: 0, totalPages: 1 } };
+    fetchMock.mockResolvedValueOnce(jsonResponse(list));
+    const api = new ClickworkerApi(BASE_URL);
+
+    const result = await api.jobs.list({
+      page: 2,
+      limit: 10,
+      category: 'Engineering & CAD',
+      q: '',
+    });
+
+    expect(result).toEqual(list);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      `${BASE_URL}/jobs?page=2&limit=10&category=Engineering+%26+CAD`,
+    );
+    expect(fetchMock.mock.calls[0]?.[1]?.credentials).toBe('include');
+  });
+
+  it('throws ApiError with the server code, details and request id', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(
+        {
+          error: {
+            code: 'INVALID_CREDENTIALS',
+            message: 'Email/phone or password is incorrect',
+            details: { field: 'password' },
+            requestId: 'req-123',
+          },
+        },
+        401,
+      ),
+    );
+    const api = new ClickworkerApi(BASE_URL);
+
+    await expect(api.auth.login('sokha@example.com', 'wrong')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 401,
+      code: 'INVALID_CREDENTIALS',
+      details: { field: 'password' },
+      requestId: 'req-123',
+    });
+  });
+
+  it('fails with ApiContractError when the response does not match the schema', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockResolvedValueOnce(jsonResponse({ jobs: 'not-a-list' }));
+    const api = new ClickworkerApi(BASE_URL);
+
+    await expect(api.jobs.list()).rejects.toBeInstanceOf(ApiContractError);
+  });
+
+  it('returns undefined for 204 responses', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const api = new ClickworkerApi(BASE_URL);
+
+    await expect(api.auth.logout()).resolves.toBeUndefined();
+  });
+
+  it('refreshes once on 401 and retries with the new access token', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({ error: { code: 'UNAUTHORIZED', message: 'Access token expired' } }, 401),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 1 } }),
+      );
+    const api = new ClickworkerApi(BASE_URL);
+    api.setAccessToken('old-token');
+    const refresh = vi.fn(async () => 'new-token');
+    api.setRefreshHandler(refresh);
+
+    await api.jobs.list();
+
+    expect(refresh).toHaveBeenCalledTimes(1);
+    const firstHeaders = fetchMock.mock.calls[0]?.[1]?.headers;
+    const retryHeaders = fetchMock.mock.calls[1]?.[1]?.headers;
+    if (!(firstHeaders instanceof Headers) || !(retryHeaders instanceof Headers)) {
+      throw new Error('expected Headers instances');
+    }
+    expect(firstHeaders.get('Authorization')).toBe('Bearer old-token');
+    expect(retryHeaders.get('Authorization')).toBe('Bearer new-token');
+  });
+
+  it('shares one refresh request between concurrent 401 responses', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const unauthorized = () =>
+      jsonResponse({ error: { code: 'UNAUTHORIZED', message: 'Access token expired' } }, 401);
+    fetchMock
+      .mockResolvedValueOnce(unauthorized())
+      .mockResolvedValueOnce(unauthorized())
+      .mockResolvedValueOnce(jsonResponse(EMPTY_META))
+      .mockResolvedValueOnce(jsonResponse(EMPTY_META));
+    const api = new ClickworkerApi(BASE_URL);
+    const refresh = vi.fn(async () => {
+      await Promise.resolve();
+      return 'new-token';
+    });
+    api.setRefreshHandler(refresh);
+
+    const [first, second] = await Promise.all([api.meta(), api.meta()]);
+
+    expect(first).toEqual(EMPTY_META);
+    expect(second).toEqual(EMPTY_META);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('does not try to refresh when login itself returns 401', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ error: { code: 'INVALID_CREDENTIALS', message: 'Wrong password' } }, 401),
+    );
+    const api = new ClickworkerApi(BASE_URL);
+    const refresh = vi.fn(async () => 'never');
+    api.setRefreshHandler(refresh);
+
+    await expect(api.auth.login('sokha@example.com', 'wrong')).rejects.toBeInstanceOf(ApiError);
+
+    expect(refresh).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('wraps network failures in ApiNetworkError', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const api = new ClickworkerApi(BASE_URL);
+
+    await expect(api.meta()).rejects.toBeInstanceOf(ApiNetworkError);
+  });
+
+  it('sends Idempotency-Key on critical writes such as free unlocks', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const purchase = {
+      id: 'purchase-1',
+      resumeId: 'resume-1',
+      resumeHeadline: 'Civil Engineer',
+      employerId: 'employer-1',
+      companyName: 'VET Por Construction',
+      amount: 0,
+      listPrice: 4.5,
+      ownerShare: 0,
+      platformShare: 0,
+      status: 'FREE',
+      free: true,
+      paymentRef: null,
+      txnId: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      paidAt: '2026-01-01T00:00:00.000Z',
+      refundedAt: null,
+    };
+    fetchMock.mockResolvedValueOnce(jsonResponse({ purchase, freeUnlocksLeft: 4 }, 201));
+    const api = new ClickworkerApi(BASE_URL);
+
+    await api.purchases.free('resume-1', 'idem-key-1');
+
+    const init = fetchMock.mock.calls[0]?.[1];
+    if (!(init?.headers instanceof Headers)) throw new Error('expected Headers instance');
+    expect(init.headers.get('Idempotency-Key')).toBe('idem-key-1');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(BASE_URL + '/purchases/free');
+  });
+
+  it('uploads multipart form data with the bearer token and no JSON content type', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const uploaded = {
+      id: 'file-1',
+      name: 'logo.png',
+      mimeType: 'image/png',
+      size: 5,
+      visibility: 'PUBLIC',
+      kind: 'IMAGE',
+      url: 'http://api.test/v1/files/file-1',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    fetchMock.mockResolvedValueOnce(jsonResponse({ file: uploaded }, 201));
+    const api = new ClickworkerApi(BASE_URL);
+    api.setAccessToken('upload-token');
+    const file = new File(['hello'], 'logo.png', { type: 'image/png' });
+
+    const result = await api.upload(file, { kind: 'IMAGE', visibility: 'PUBLIC' });
+
+    expect(result).toEqual(uploaded);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE_URL}/uploads?kind=IMAGE&visibility=PUBLIC`);
+    const init = fetchMock.mock.calls[0]?.[1];
+    if (!(init?.headers instanceof Headers)) throw new Error('expected Headers instance');
+    expect(init.headers.get('Authorization')).toBe('Bearer upload-token');
+    expect(init.headers.get('Content-Type')).toBeNull();
+    expect(init.body).toBeInstanceOf(FormData);
+  });
+});

@@ -439,7 +439,7 @@
         if (oldCompany && u.company !== oldCompany) jobsData.forEach(j => { if (j.company === oldCompany) j.company = u.company; }); }
       if (u.role === 'seeker') resumes.forEach(r => { if (r.ownerId === u.id) { r.ownerName = u.name; if (u.phone) r.phone = u.phone; r.email = u.email; } });
       if (pw) u.password = pw;
-      if (currentUser && currentUser.id === u.id) { currentUser = u; saveToStorage(STORAGE_KEYS.SESSION, currentUser); try { renderAuthUI(); } catch (e) {} }
+      if (currentUser && currentUser.id === u.id) { currentUser = u; try { renderAuthUI(); } catch (e) {} }
       D.uEdit = ''; after(pw ? 'User updated and password reset' : 'User updated'); },
     jOpen(id) { D.jEdit = id; if (id) D.jReco = ''; render(); },
     jSave(id) { const j = jobsData.find(x => String(x.id) === String(id)); if (!j) return; const g = k => $('je-' + k).value.trim();

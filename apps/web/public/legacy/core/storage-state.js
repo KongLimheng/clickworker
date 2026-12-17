@@ -20,9 +20,13 @@
       }
     }
 
+    // Sessions now come from the API refresh cookie, never localStorage.
+    // Drop any session left by the old local-only build (it also held passwords).
+    try { localStorage.removeItem(STORAGE_KEYS.SESSION); } catch (err) { /* ignore private mode */ }
+
     // Application State
     let users = loadFromStorage(STORAGE_KEYS.USERS, defaultUsers);
-    let currentUser = loadFromStorage(STORAGE_KEYS.SESSION, null);
+    let currentUser = null;
     let jobsData = loadFromStorage(STORAGE_KEYS.JOBS, defaultJobs);
     let myApplications = loadFromStorage(STORAGE_KEYS.APPS, defaultApps);
     let atsCandidates = loadFromStorage(STORAGE_KEYS.ATS, defaultAts);

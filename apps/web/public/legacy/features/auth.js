@@ -141,7 +141,7 @@
     // =====================================================================
     // LOGIN / CREATE ACCOUNT: phone or email, QR login, password reset
     // =====================================================================
-    let authScreen = 'choose', loginTab = 'phone', forgotState = null, qrState = null, authSlideTimer = null, authSlideIdx = 0;
+    let authScreen = 'choose', loginTab = 'phone', authSlideTimer = null, authSlideIdx = 0;
 
     // Compare Cambodian numbers however they are typed: +855 12 345 678, 012345678, 12345678
     function normPhone(p) {
@@ -151,13 +151,6 @@
       return d;
     }
     const isEmailStr = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
-    function findUserByIdentifier(raw) {
-      const id = String(raw || '').trim();
-      if (!id) return null;
-      if (isEmailStr(id)) return users.find(u => (u.email || '').toLowerCase() === id.toLowerCase()) || null;
-      const n = normPhone(id);
-      return n.length >= 7 ? (users.find(u => normPhone(u.phone) === n) || null) : null;
-    }
 
     const AUTH_SLIDES = [
       { tab: 'JOBS', title: 'Find your next job', text: 'Browse openings from trusted employers across Cambodia and apply online in minutes.', icon: 'fa-briefcase', grad: 'linear-gradient(135deg,#0b1f3a,#0066cc)' },
@@ -197,7 +190,7 @@
     }
 
     function closeAuthModal() {
-      stopQr(); stopAuthSlides(); forgotState = null;
+      stopAuthSlides();
       companyLogoDraft = ''; if (document.getElementById('reg-emp-logo-preview')) renderRegLogo();
       const modal = document.getElementById('auth-modal');
       modal.classList.add('hidden');
@@ -210,7 +203,7 @@
     }
 
     function showAuthScreen(name) {
-      if (authScreen === 'qr' && name !== 'qr') stopQr();
+      if (name === 'qr') { showAuthError('QR login is not available yet. Log in with your email or phone and password.'); return; }
       authScreen = name;
       authMode = name === 'register' ? 'register' : 'login';
       document.getElementById('auth-error-msg').classList.add('hidden');
@@ -229,7 +222,6 @@
         ? 'Already have an account? <button type="button" onclick="showAuthScreen(\'choose\')" class="font-bold text-cwNavy hover:underline">Log in</button>'
         : 'Don\'t have an account? <button type="button" onclick="showAuthScreen(\'register\')" class="font-bold text-cwNavy hover:underline">Sign up</button>';
       if (name === 'password') setLoginTab(loginTab);
-      if (name === 'qr') startQr();
       if (name === 'register') updateAuthFieldVisibility();
     }
 
@@ -287,203 +279,157 @@
     function setActiveSession(user, isNew = false) {
       if (user.suspended) { showToast('This account is suspended. Please contact Admin.'); return; }
       currentUser = user;
-      saveToStorage(STORAGE_KEYS.SESSION, currentUser);
       renderAuthUI();
       closeAuthModal();
       showToast(isNew && user.role === 'employer' && user.freeResumes ? `Welcome! You got ${user.freeResumes} free resume unlocks` : `Signed in as ${getUserDisplayName(user)} (${user.role === 'admin' ? 'Admin' : user.role === 'employer' ? 'Employer HR' : 'Job Seeker'})`);
       routeAfterAuth(user, isNew);
     }
 
-    function demoLogin(role) {
-      const demoAccount = users.find(u => u.role === role) || defaultUsers.find(u => u.role === role);
-      if (demoAccount) {
-        setActiveSession(demoAccount);
+    // Called by the React session bridge whenever /auth restores, refreshes or clears a session.
+    function cwApplyAuthSession(user) {
+      currentUser = user;
+      if (document.getElementById('desktop-auth-logged-out')) renderAuthUI();
+    }
+
+    // Disables a submit button while the API request is in flight and restores its label after.
+    function setAuthBusy(button, busy) {
+      if (!button) return;
+      if (busy) {
+        button.dataset.idleHtml = button.innerHTML;
+        button.disabled = true;
+        button.classList.add('opacity-60');
+        button.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Please wait…';
+      } else {
+        button.disabled = false;
+        button.classList.remove('opacity-60');
+        if (button.dataset.idleHtml) button.innerHTML = button.dataset.idleHtml;
       }
     }
 
-    function submitLogin(e) {
+    async function demoLogin(role) {
+      try {
+        const result = await window.cwAuthBridge.demoLogin(role);
+        setActiveSession(result.legacyUser);
+      } catch (err) {
+        showAuthError(window.cwAuthBridge.errorMessage(err));
+      }
+    }
+
+    async function submitLogin(e) {
       e.preventDefault();
       const raw = document.getElementById('login-id').value.trim();
       const password = document.getElementById('login-password').value;
       if (!raw || !password) { showAuthError(`Please enter your ${loginTab === 'phone' ? 'phone number' : 'email'} and password.`); return; }
       if (loginTab === 'email' && !isEmailStr(raw)) { showAuthError('Enter a valid email address.'); return; }
-      const user = findUserByIdentifier(loginTab === 'phone' ? raw : raw.toLowerCase());
-      if (!user || user.password !== password) {
-        showAuthError('Incorrect phone number, email or password. Use "Forgot password?" to reset it, or create a new account.');
-        return;
-      }
-      document.getElementById('login-password').value = '';
-      setActiveSession(user);
-    }
-
-    // ---- Forgot password: a 6-digit code, then a new password ----
-    function startForgot() {
-      showAuthScreen('forgot1');
-      const typed = (document.getElementById('login-id') || {}).value || '';
-      document.getElementById('forgot-id').value = typed ? (loginTab === 'phone' ? typed : typed) : '';
-    }
-    function sendResetCode(e) {
-      e.preventDefault();
-      const raw = document.getElementById('forgot-id').value.trim();
-      if (!raw) { showAuthError('Enter your phone number or email.'); return; }
-      const user = findUserByIdentifier(raw);
-      if (!user) { showAuthError('No account found with that phone number or email.'); return; }
-      if (user.role === 'admin') { showAuthError('Admin passwords cannot be reset here. Please contact the system owner.'); return; }
-      const viaEmail = isEmailStr(raw);
-      forgotState = { userId: user.id, code: String(Math.floor(100000 + Math.random() * 900000)), expires: Date.now() + 10 * 60 * 1000, tries: 0 };
-      showAuthScreen('forgot2');
-      document.getElementById('forgot-sent').textContent = `We sent a 6-digit code to your ${viaEmail ? 'email' : 'phone'} ${viaEmail ? raw : maskPhone(raw)}. It is valid for 10 minutes.`;
-      document.getElementById('forgot-demo-code').textContent = forgotState.code;
-      ['forgot-code', 'forgot-pw', 'forgot-pw2'].forEach(id => { document.getElementById(id).value = ''; });
-    }
-    function maskPhone(p) { const d = String(p).replace(/\s+/g, ''); return d.length > 4 ? d.slice(0, 3) + '••••' + d.slice(-3) : d; }
-    function submitReset(e) {
-      e.preventDefault();
-      if (!forgotState) { showAuthScreen('forgot1'); return; }
-      const code = document.getElementById('forgot-code').value.trim();
-      const pw = document.getElementById('forgot-pw').value, pw2 = document.getElementById('forgot-pw2').value;
-      if (Date.now() > forgotState.expires) { forgotState = null; showAuthScreen('forgot1'); showAuthError('That code has expired. Request a new one.'); return; }
-      if (code !== forgotState.code) {
-        forgotState.tries++;
-        if (forgotState.tries >= 5) { forgotState = null; showAuthScreen('forgot1'); showAuthError('Too many wrong codes. Request a new one.'); return; }
-        showAuthError('That code is not correct.'); return;
-      }
-      if (pw.length < 4) { showAuthError('Choose a password with at least 4 characters.'); return; }
-      if (pw !== pw2) { showAuthError('The two passwords do not match.'); return; }
-      const user = users.find(u => u.id === forgotState.userId);
-      if (!user) { showAuthError('Account not found.'); return; }
-      user.password = pw;
-      if (currentUser && currentUser.id === user.id) currentUser.password = pw;
-      saveToStorage(STORAGE_KEYS.USERS, users);
-      forgotState = null;
-      showAuthScreen('password');
-      const idEl = document.getElementById('login-id');
-      idEl.value = user.phone && loginTab === 'phone' ? user.phone : (user.email || '');
-      if (!user.phone && loginTab === 'phone') setLoginTab('email'), idEl.value = user.email || '';
-      showToast('Password updated. Log in with your new password.');
-    }
-
-    // ---- QR login: scan with a device that is already logged in ----
-    function startQr() {
-      stopQr();
-      const token = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
-      const url = `${location.href.split('#')[0]}#qr-${token}`;
-      qrState = { token, url, expires: Date.now() + 120000, timer: null };
-      try { localStorage.setItem(`cw_qr_${token}`, JSON.stringify({ t: Date.now() })); } catch (err) { /* private mode */ }
-      const box = document.getElementById('qr-box');
+      const button = e.submitter;
+      setAuthBusy(button, true);
       try {
-        const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
-        box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+        const result = await window.cwAuthBridge.login(raw, password);
+        document.getElementById('login-password').value = '';
+        setActiveSession(result.legacyUser);
       } catch (err) {
-        box.innerHTML = `<div class="text-[10px] text-slate-500 break-all font-mono">${esc(url)}</div>`;
+        showAuthError(window.cwAuthBridge.errorMessage(err));
+      } finally {
+        setAuthBusy(button, false);
       }
-      document.getElementById('qr-expired').classList.add('hidden');
-      const tick = () => {
-        const left = Math.max(0, Math.ceil((qrState.expires - Date.now()) / 1000));
-        document.getElementById('qr-timer').textContent = left ? `Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '';
-        if (!left) { document.getElementById('qr-expired').classList.remove('hidden'); clearInterval(qrState.timer); try { localStorage.removeItem(`cw_qr_${qrState.token}`); } catch (e) {} }
-      };
-      tick(); qrState.timer = setInterval(tick, 1000);
     }
-    function stopQr() {
-      if (!qrState) return;
-      clearInterval(qrState.timer);
-      try { localStorage.removeItem(`cw_qr_${qrState.token}`); localStorage.removeItem(`cw_qr_ok_${qrState.token}`); } catch (e) {}
-      qrState = null;
+
+    // Password reset and QR login have no API endpoints yet; keep the UI honest.
+    function showPasswordResetUnavailable() {
+      showAuthError('Password reset is not available yet. Please contact an administrator for help.');
     }
-    function finishQrLogin(userId) {
-      const user = users.find(u => u.id === userId);
-      if (!user || user.role === 'admin') { showAuthError('This account cannot log in with a QR code.'); return; }
-      stopQr();
-      setActiveSession(user);
+    function startForgot() { showPasswordResetUnavailable(); }
+    function sendResetCode(e) { e.preventDefault(); showPasswordResetUnavailable(); }
+    function submitReset(e) { e.preventDefault(); showPasswordResetUnavailable(); }
+
+    function showQrUnavailable() {
+      showAuthError('QR login is not available yet. Log in with your email or phone and password.');
     }
-    // The device that already has a session approves the login on the page that shows the QR code.
-    window.addEventListener('storage', e => {
-      if (!qrState || e.key !== `cw_qr_ok_${qrState.token}` || !e.newValue) return;
-      try { finishQrLogin(JSON.parse(e.newValue).userId); } catch (err) { /* ignore */ }
-    });
-    function simulateQrScan(role) {
-      const u = users.find(x => x.role === role) || defaultUsers.find(x => x.role === role);
-      if (u) finishQrLogin(u.id);
-    }
-    function handleQrScan() {
-      const m = location.hash.match(/^#qr-([a-f0-9]{16,})$/);
-      if (!m) return;
-      const token = m[1];
-      history.replaceState(null, '', location.pathname + location.search);
-      let pending = null; try { pending = localStorage.getItem(`cw_qr_${token}`); } catch (e) {}
-      if (!pending) { showToast('This QR code has expired. Refresh it and scan again.'); return; }
-      if (!currentUser) { openAuthModal('login'); showToast('Log in on this device first, then scan the QR code again.'); return; }
-      if (currentUser.role === 'admin') { showToast('Admin accounts cannot log in with a QR code.'); return; }
-      const old = document.getElementById('qr-approve-box'); if (old) old.remove();
-      const box = document.createElement('div');
-      box.id = 'qr-approve-box';
-      box.className = 'fixed inset-0 z-[96] bg-slate-900/60 flex items-center justify-center p-4';
-      box.innerHTML = `<div role="dialog" aria-label="Approve login" class="bg-white rounded-2xl w-full max-w-sm p-6 text-center space-y-4">
-        <div class="w-12 h-12 mx-auto rounded-2xl bg-cwBlueLight text-cwBlue flex items-center justify-center text-xl"><i class="fa-solid fa-qrcode"></i></div>
-        <h3 class="font-display font-extrabold text-lg text-cwNavy">Log in on another device?</h3>
-        <p class="text-sm text-slate-600">Someone scanned a login code for <b>${esc(getUserDisplayName(currentUser))}</b>. Only approve if it was you.</p>
-        <div class="grid grid-cols-2 gap-2 text-sm font-bold">
-          <button type="button" id="qr-deny" class="py-2.5 rounded-xl bg-slate-100 text-slate-700">Deny</button>
-          <button type="button" id="qr-approve" class="py-2.5 rounded-xl bg-cwBlue text-white">Approve</button>
-        </div></div>`;
-      document.body.appendChild(box);
-      box.querySelector('#qr-deny').onclick = () => box.remove();
-      box.querySelector('#qr-approve').onclick = () => {
-        try { localStorage.setItem(`cw_qr_ok_${token}`, JSON.stringify({ userId: currentUser.id, t: Date.now() })); showToast('Login approved on the other device'); }
-        catch (e) { showToast('Could not approve the login in this browser'); }
-        box.remove();
-      };
-    }
-    window.addEventListener('load', () => setTimeout(handleQrScan, 400));
-    window.addEventListener('hashchange', handleQrScan);
+    function startQr() { showQrUnavailable(); }
+    function simulateQrScan() { showQrUnavailable(); }
 
     // ---- Create account (phone, email or both) ----
-    function handleAuthSubmit(e) {
+    // Maps the registration preference label to the API WorkType enum value.
+    function preferenceToWorkType(preference) {
+      if (preference === 'Full-time') return 'FULL_TIME';
+      if (preference === 'Part-time') return 'PART_TIME';
+      if (preference === 'Freelance / Remote') return 'REMOTE';
+      return undefined;
+    }
+
+    async function handleAuthSubmit(e) {
       e.preventDefault();
       const v = id => document.getElementById(id).value.trim();
-      const clash = (email, phone) => {
-        if (email && users.some(u => (u.email || '').toLowerCase() === email.toLowerCase())) return 'An account with that email already exists. Please log in.';
-        if (phone && users.some(u => u.phone && normPhone(u.phone) === normPhone(phone))) return 'An account with that phone number already exists. Please log in.';
-        return '';
-      };
+      const validPassword = pw => pw.length >= 8 && /[A-Za-z]/.test(pw) && /\d/.test(pw);
       const checkContact = (email, phone) => {
         if (!email && !phone) return 'Enter a phone number or an email address.';
         if (email && !isEmailStr(email)) return 'Enter a valid email address.';
         if (phone && normPhone(phone).length < 7) return 'Enter a valid phone number.';
-        return clash(email, phone);
+        return '';
       };
 
       if (authRole === 'seeker') {
         const name = v('reg-seeker-name'), phone = v('reg-seeker-phone'), skill = v('reg-seeker-skill');
         const preference = document.getElementById('reg-seeker-pref').value;
         const email = v('reg-seeker-email'), password = document.getElementById('reg-seeker-password').value;
-        if (!name || !skill || password.length < 4) { showAuthError('Please enter your name, skills and a password of at least 4 characters.'); return; }
+        if (!name || !skill || !validPassword(password)) { showAuthError('Enter your name, primary skill and a password of at least 8 characters with a letter and a number.'); return; }
         const bad = checkContact(email, phone); if (bad) { showAuthError(bad); return; }
-        const newSeeker = { id: `seeker-${Date.now()}`, role: 'seeker', name, phone, skill, preference, email, password };
-        users.unshift(newSeeker);
-        saveToStorage(STORAGE_KEYS.USERS, users);
-        setActiveSession(newSeeker, true);
+        const button = e.submitter;
+        setAuthBusy(button, true);
+        try {
+          const payload = { role: 'SEEKER', name, password };
+          if (email) payload.email = email;
+          if (phone) payload.phone = phone;
+          const result = await window.cwAuthBridge.register(payload);
+          let legacyUser = result.legacyUser;
+          const skills = skill.split(',').map(s => s.trim()).filter(Boolean).slice(0, 60);
+          const preferredWorkType = preferenceToWorkType(preference);
+          try {
+            const updated = await window.cwAuthBridge.completeProfile({ skills, preferredWorkType });
+            legacyUser = updated.legacyUser;
+          } catch (err) {
+            showToast('Account created, but your skills could not be saved. Add them in My Portal.');
+          }
+          setActiveSession(legacyUser, true);
+        } catch (err) {
+          showAuthError(window.cwAuthBridge.errorMessage(err));
+        } finally {
+          setAuthBusy(button, false);
+        }
       } else {
         const company = v('reg-emp-company'), contactName = v('reg-emp-contact'), phone = v('reg-emp-phone'), sector = v('reg-emp-sector');
         const companySize = document.getElementById('reg-emp-size').value;
         const email = v('reg-emp-email'), password = document.getElementById('reg-emp-password').value;
-        if (!company || !contactName || !sector || password.length < 4) { showAuthError('Please enter the company, contact person, sector and a password of at least 4 characters.'); return; }
+        if (!company || !contactName || !sector || !validPassword(password)) { showAuthError('Enter the company, contact person, sector and a password of at least 8 characters with a letter and a number.'); return; }
         const bad = checkContact(email, phone); if (bad) { showAuthError(bad); return; }
-        const newEmployer = {
-          id: `employer-${Date.now()}`, role: 'employer', company, contactName, contactTitle: 'HR Team', phone, sector, companySize, email, password,
-          logo: companyLogoDraft,
-          freeResumes: FREE_EMPLOYER_RESUMES   // new Employer / HR accounts get free resume unlocks
-        };
-        users.unshift(newEmployer);
-        saveToStorage(STORAGE_KEYS.USERS, users);
-        setActiveSession(newEmployer, true);
+        const button = e.submitter;
+        setAuthBusy(button, true);
+        try {
+          const payload = { role: 'EMPLOYER', companyName: company, contactName, contactTitle: 'HR Team', companySector: sector, companySize, password };
+          if (email) payload.email = email;
+          if (phone) payload.phone = phone;
+          const result = await window.cwAuthBridge.register(payload);
+          let legacyUser = result.legacyUser;
+          if (companyLogoDraft) {
+            try {
+              const updated = await window.cwAuthBridge.uploadLogo(companyLogoDraft);
+              legacyUser = updated.legacyUser;
+            } catch (err) {
+              showToast('Account created, but the logo could not be uploaded. Add it in My Portal.');
+            }
+          }
+          setActiveSession(legacyUser, true);
+        } catch (err) {
+          showAuthError(window.cwAuthBridge.errorMessage(err));
+        } finally {
+          setAuthBusy(button, false);
+        }
       }
     }
 
-    function logoutUser() {
+    async function logoutUser() {
+      try { await window.cwAuthBridge.logout(); } catch (err) { /* local sign-out still wins */ }
       currentUser = null;
-      saveToStorage(STORAGE_KEYS.SESSION, null);
       renderAuthUI();
       showToast('Logged out (ចាកចេញពីគណនីរួចរាល់)');
     }

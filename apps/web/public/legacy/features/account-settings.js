@@ -215,7 +215,6 @@
         saveResumes();
       }
       saveToStorage(STORAGE_KEYS.USERS, users);
-      saveToStorage(STORAGE_KEYS.SESSION, currentUser);
       profileFormOpen = false;
       profilePhotoDraft = '';
       renderAuthUI();
