@@ -12,9 +12,10 @@ what remains. For coding rules and conventions see `AGENTS.md`; for endpoints se
   Node.js backend that mirrors the frontend's data model and business rules, following the
   `senior-backend` skill and the rules in `AGENTS.md`.
 - The legacy backend was removed and rebuilt from scratch against `AGENTS.md` (Fastify 5,
-  Prisma 7, Zod 4, modular routes → service → repository). The frontend is intentionally
-  still on its legacy storage bridge; a typed API client scaffold lives in
-  `apps/web/src/lib/api.ts`.
+  Prisma 7, Zod 4, modular routes → service → repository). The frontend auth/session
+  flow now uses the API (in-memory access token + refresh cookie); the remaining screens
+  are still on the legacy storage bridge while the typed API client in
+  `apps/web/src/lib/api.ts` is extended feature by feature.
 
 ## 2. Stack and versions
 
@@ -36,7 +37,7 @@ what remains. For coding rules and conventions see `AGENTS.md`; for endpoints se
 
 ```
 apps/api        Fastify server (src/server.ts), worker (src/worker.ts), app builder (src/app.ts)
-apps/web        Vite + React 19 frontend + typed API client scaffold (src/lib/api.ts)
+apps/web        Vite + React 19 frontend + typed API client (src/lib/api.ts) + API-backed auth/session (src/auth)
 packages/contracts  Zod schemas/types split into feature folders; depends only on zod
 packages/db     Prisma schema/migrations/seed + createPrisma(url)
 packages/redis  createRedis, closeRedis, createCache (TTL required), createBullConnection, QUEUE_NAMES
@@ -183,22 +184,35 @@ packages/typescript-config  base.json + library.json
 
 ## 6. Testing status
 
-- Unit tests (`npm test`): 7 files / 41 tests — bookmarks lock enforcement, ATS scope
-  collisions/update sync/HIRED guard/ownership, purchases (split, KHQR pending +
+- Unit tests (`npm test`): API 9 files / 54 tests — bookmarks lock enforcement, ATS
+  scope collisions/update sync/HIRED guard/ownership, purchases (split, KHQR pending +
   auto-verify, idempotency, free allowance, confirm/cancel/refund), payouts (minimum,
   pending guard, available balance, method, idempotency, profile transaction, cancel/admin
   transitions), admin suspension transaction orchestration, contract pricing/completeness,
-  deterministic match score.
-- Integration tests (`npm run test:int`): 3 files / 13 tests against Testcontainers
+  deterministic match score, storage drivers (local traversal/idempotent delete, S3
+  save/delete/presign/failure with mocked SDK), uploads service (resume linking,
+  cleanup on failure, delete despite storage error, file visibility).
+- Integration tests (`npm run test:int`): 4 files / 16 tests against Testcontainers
   Postgres 16 + Redis 7 with migrations applied — health/readiness/extra-field stripping,
   auth validation/error shape/strict bodies/conflict/login/401/404, free unlock idempotency
   - bookmark lock, ATS unlock requirement + duplicate scope collisions, admin suspension
-    transaction + session invalidation + job unpublish + suspended login block.
+    transaction + session invalidation + job unpublish + suspended login block, uploads
+    multipart upload/serve/delete + private-file locking + unsupported MIME envelope.
 - Testcontainers integration config uses `apps/api/vitest.int.config.ts` +
   `vitest.int.global-setup.ts`; resources passed via `.vitest-int-resources.json`
   (gitignored). Unit config excludes `*.int.test.ts`. `fileParallelism: false` because tests
   truncate shared tables.
-- No web test files yet; the web client scaffold is typechecked/linted only.
+- Web auth/session (done): auth modal login/register/demo/logout use `window.cwAuthBridge`
+  backed by `apps/web/src/auth/session.ts`; startup restores the `cw_refresh` cookie via
+  `POST /auth/refresh`, access token stays in memory, and legacy `currentUser` is mapped
+  from `ApiUser` without reading/writing localStorage sessions (stale `cw_session_v1` is
+  cleared). Seeker skill/preference are saved via `PATCH /users/me` after register;
+  employer logo data URL is uploaded via `POST /uploads` and saved as `companyLogoUrl`.
+  Forgot password and QR login show honest unavailable messages (no API endpoints).
+- Web unit tests (`npm test -w @repo/web`): 4 files / 25 tests in Vitest (node env) —
+  API client contract parsing/error envelopes/401 refresh dedupe/Idempotency-Key/uploads,
+  session restore/login/logout/profile refresh-race behavior, legacy user mapping, and
+  auth error messages. Web tests run as part of root `npm test`.
 
 ## 7. Environment / tooling notes
 
@@ -215,23 +229,41 @@ packages/typescript-config  base.json + library.json
   `core.hooksPath=.husky/_`. The repository is initialized with `origin` at
   `https://github.com/KongLimheng/clickworker.git`; run `npm install` or
   `npm run prepare` after cloning to activate hooks.
+- CI: `.github/workflows/ci.yml` runs on pushes to `main` and pull requests
+  (`npm ci`, `db:generate`, lint, typecheck, unit tests, build, integration tests),
+  using the runner's Docker daemon for Testcontainers.
 - Project skills live in `.opencode/skills/`: `clickworker-api` (API module workflow),
   `clickworker-domain` (business rules), `clickworker-web` (frontend/migration), and
   `clickworker-verify` (local checks + API smoke script). The `senior-backend` skill is
   also installed under `.opencode/skills/senior-backend`.
-- No new packages/dependencies have been added since the initial stack set; changes to
-  dependencies require explicit approval (AGENTS §3).
+- No new third-party packages have been added since the initial stack set; changes to
+  dependencies require explicit approval (AGENTS §3). Vitest is now also declared as a
+  devDependency in `apps/web` (same version already used by `@repo/api`) and the web
+  test script/config lives in `apps/web/vite.config.ts`. Web env `VITE_API_URL`
+  (default `http://localhost:4000/v1`) is validated in `apps/web/src/lib/env.ts` and
+  documented in `apps/web/.env.example`.
 
 ## 8. Remaining work / ideas
 
 1. Migrate the React UI from the legacy localStorage bridge to the API one feature at a
    time (auth/session first, then jobs/applications, resumes/talent board, chat, payouts,
    admin), adding web tests as logic moves.
+   - Done: auth + session (API login/register/demo/logout, refresh-cookie restore,
+     post-register profile completion, employer logo upload, Vitest setup/tests). Legacy
+     profile edit forms and other features still write localStorage until migrated;
+     forgot-password/QR login stay unavailable until their API endpoints exist.
 2. Add outbound email jobs (verification/reset/payout notifications) using the reserved
    `QUEUE_NAMES.EMAIL` queue and a provider adapter; currently no email delivery exists.
-3. Add automated coverage for S3 storage adapter and uploads service cleanup edge cases;
-   optionally add integration tests for upload multipart/file streaming.
-4. Add CI workflow (lint/typecheck/test/test:int/build) once the repo is under git; consider
-   OpenAPI snapshot checks and rate-limit integration tests.
+3. ~~Add automated coverage for S3 storage adapter and uploads service cleanup edge cases;
+   optionally add integration tests for upload multipart/file streaming.~~ — done:
+   `apps/api/src/plugins/storage.test.ts` (local + mocked S3 driver),
+   `apps/api/src/modules/uploads/uploads.service.test.ts` (cleanup, visibility, delete
+   despite storage failure) and `uploads.routes.int.test.ts` (multipart upload/serve/
+   delete, private lock, unsupported MIME). A live-against-real-S3 test remains optional.
+4. ~~Add CI workflow (lint/typecheck/test/test:int/build) once the repo is under git~~ —
+   done: `.github/workflows/ci.yml` runs `npm ci`, `db:generate`, lint, typecheck,
+   unit tests, build, and integration tests on pushes to `main` and pull requests with
+   Node 22 and Docker-backed Testcontainers. Optional OpenAPI snapshot checks and
+   rate-limit integration tests remain open.
 5. Consider pagination/filter gaps and soft-delete semantics if product requirements grow
    (currently hard deletes on some resources with FK cascades/constraints).
