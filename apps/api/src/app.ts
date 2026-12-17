@@ -103,7 +103,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<AppInstan
   app.get('/', async () => ({
     service: 'clickworker-api',
     version: '0.1.0',
-    docs: '/docs',
+    ...(config.NODE_ENV === 'production' ? {} : { docs: '/docs' }),
     health: '/healthz',
     ready: '/readyz',
     api: '/v1',

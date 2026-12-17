@@ -46,11 +46,11 @@ export function resumeRoutes(resumes: ResumesService): FastifyPluginAsyncZod {
     app.get(
       '/resumes/:id',
       {
-        preHandler: [app.optionalAuth],
+        preHandler: [app.authenticate, app.authorize('EMPLOYER', 'SEEKER', 'ADMIN')],
         schema: { params: IdParamsSchema, response: { 200: ResumeResponseSchema } },
       },
       async (request) => {
-        const resume = await resumes.get(request.params.id, actorOf(request));
+        const resume = await resumes.get(request.params.id, requireActor(request));
         return { resume };
       },
     );

@@ -240,15 +240,15 @@ export function createResumesService({ repo, users, unlocks, audit, config }: Re
       };
     },
 
-    async get(id: string, actor: Actor | null): Promise<ResumeDto> {
+    async get(id: string, actor: Actor): Promise<ResumeDto> {
       const resume = await requireRecord(id);
-      const isOwnerOrAdmin = actor?.id === resume.ownerId || actor?.role === 'ADMIN';
+      const isOwnerOrAdmin = actor.id === resume.ownerId || actor.role === 'ADMIN';
 
       if (!isOwnerOrAdmin) {
         if (!resume.published || resume.approval !== 'APPROVED' || resume.status === 'INACTIVE') {
           throw new NotFoundError('Resume not found');
         }
-        if (actor?.role === 'SEEKER') {
+        if (actor.role === 'SEEKER') {
           throw new ForbiddenError('Employers use the talent board to view profiles', 'EMPLOYER_ONLY');
         }
       }

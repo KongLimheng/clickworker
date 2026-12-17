@@ -1,10 +1,9 @@
 import type { AdminPayoutDto, PayoutDto } from '@repo/contracts';
-import type { PayoutRequest } from '@repo/db';
 
 import { iso } from '../../shared/serializers.js';
-import type { AdminPayoutRecord } from './payouts.repository.js';
+import type { AdminPayoutRecord, PayoutRecord } from './payouts.repository.js';
 
-export function serializePayout(payout: PayoutRequest): PayoutDto {
+export function serializePayout(payout: PayoutRecord): PayoutDto {
   return {
     id: payout.id,
     userId: payout.userId,
@@ -17,6 +16,7 @@ export function serializePayout(payout: PayoutRequest): PayoutDto {
     accountNumber: payout.accountNumber,
     hasKhqr: payout.hasKhqr,
     rejectionReason: payout.rejectionReason,
+    receipt: payout.receipt,
     createdAt: payout.createdAt.toISOString(),
     processedAt: iso(payout.processedAt),
   };
@@ -26,6 +26,5 @@ export function serializeAdminPayout(payout: AdminPayoutRecord): AdminPayoutDto 
   return {
     ...serializePayout(payout),
     processedBy: payout.processedBy,
-    receipt: payout.receipt,
   };
 }

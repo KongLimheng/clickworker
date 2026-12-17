@@ -31,7 +31,7 @@ function loadResources(): TestResources {
   }
 }
 
-export function createTestConfig() {
+export function createTestConfig(overrides: Record<string, string | undefined> = {}) {
   const resources = loadResources();
   return loadConfig({
     NODE_ENV: 'test',
@@ -48,14 +48,17 @@ export function createTestConfig() {
     AUTH_RATE_LIMIT_MAX: '1000',
     COOKIE_SECURE: 'false',
     CORS_ORIGINS: 'http://localhost:5173',
+    ...overrides,
   });
 }
 
 /** Extra-field response used to prove response schemas strip internal fields. */
 const extraFieldResponseSchema = z.object({ visible: z.string() });
 
-export async function createTestApp(): Promise<AppInstance> {
-  const config = createTestConfig();
+export async function createTestApp(
+  configOverrides: Record<string, string | undefined> = {},
+): Promise<AppInstance> {
+  const config = createTestConfig(configOverrides);
   const logger = createLogger({ level: 'silent', env: 'test', pretty: false });
   const app = await buildApp({ config, logger });
 

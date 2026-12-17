@@ -62,12 +62,6 @@ export function uploadRoutes(uploads: UploadsService): FastifyPluginAsyncZod {
           actor ? { id: actor.id, role: actor.role } : null,
           request.params.id,
         );
-        if (opened.redirectUrl) {
-          return reply.redirect(opened.redirectUrl, 302);
-        }
-        if (!opened.stream) {
-          throw new BadRequestError('File not found in storage', 'FILE_MISSING');
-        }
         reply
           .type(file.mimeType)
           .header('Content-Length', String(file.size))
