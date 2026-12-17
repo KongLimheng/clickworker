@@ -17,6 +17,9 @@ import {
   type ChatThreadListQuerySchema,
   ChatThreadResponseSchema,
   ChatUnreadSchema,
+  CompanyListSchema,
+  CompanyResponseSchema,
+  type CompanyListQuerySchema,
   type CreateAtsCandidateRequestSchema,
   type CreateChatThreadRequestSchema,
   type CreateJobRequestSchema,
@@ -288,6 +291,7 @@ export class ClickworkerApi {
     publish: (id: string) => this.post(`/jobs/${id}/publish`, JobResponseSchema),
     unpublish: (id: string) => this.post(`/jobs/${id}/unpublish`, JobResponseSchema),
     renew: (id: string) => this.post(`/jobs/${id}/renew`, JobResponseSchema),
+    remove: (id: string) => this.delete(`/jobs/${id}`, z.void()),
     save: (id: string) => this.post(`/jobs/${id}/save`, z.void()),
     unsave: (id: string) => this.delete(`/jobs/${id}/save`, z.void()),
     saved: (filters?: Partial<z.output<typeof PaginationQuerySchema>>) =>
@@ -296,6 +300,12 @@ export class ClickworkerApi {
       this.post(`/jobs/${id}/apply`, ApplicationResponseSchema, payload),
     applications: (id: string, filters?: Partial<z.output<typeof JobApplicationsQuerySchema>>) =>
       this.get(`/jobs/${id}/applications${queryString(filters)}`, JobApplicationsResponseSchema),
+  };
+
+  readonly companies = {
+    list: (filters?: Partial<z.output<typeof CompanyListQuerySchema>>) =>
+      this.get(`/companies${queryString(filters)}`, CompanyListSchema),
+    get: (slug: string) => this.get(`/companies/${encodeURIComponent(slug)}`, CompanyResponseSchema),
   };
 
   readonly resumes = {

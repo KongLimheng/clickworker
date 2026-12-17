@@ -38,13 +38,6 @@
     }
 
     function renderAuthUI() {
-      savedJobIds = currentUser ? loadFromStorage(`${STORAGE_KEYS.SAVED}_${currentUser.id}`, []) : [];
-      if (!currentUser && showSavedOnly) {
-        showSavedOnly = false;
-        document.getElementById('saved-only-btn').className = 'px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 text-xs sm:text-sm font-semibold text-slate-700 transition flex items-center gap-1.5';
-      }
-      updateSavedCountUI();
-      filterJobs();
       renderEmployerBanner();
       renderTalentBoard();
       if (!currentUser) closeResumeDetails();

@@ -436,6 +436,13 @@ These notes describe the current implementation; they do not relax any rule abov
   profile edit forms still use the legacy localStorage bridge. Forgot password and QR
   login show unavailable messages until API endpoints exist. Web env `VITE_API_URL`
   (default `http://localhost:4000/v1`) is validated in `apps/web/src/lib/env.ts`.
+- **Web jobs slice:** `apps/web/src/jobs/` (store, bridge, formatting) and the React
+  components `Jobs.tsx`, `JobSplit.tsx`, `JobModal.tsx`, `CompanyModal.tsx` and
+  `PostJobModal.tsx` own the job board, saved jobs, companies, Easy Apply and employer
+  posting through `/v1/jobs`, `/v1/applications`, `/v1/resumes` and `/v1/companies`. Legacy
+  `jobsData`/`savedJobIds`/`myApplications` arrays are read-only snapshots fed by the jobs
+  bridge; `cw_view_jobs`/`cw_view_talent` remain UI-only localStorage keys. Cover images
+  and the 24-hour job refresh are deferred.
 - **Known gaps:** non-auth screens still use legacy localStorage; email queue has no
   handler; the S3 driver is unit-tested with a mocked AWS SDK but not against live S3.
 

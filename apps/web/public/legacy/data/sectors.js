@@ -1,10 +1,7 @@
     const STORAGE_KEYS = {
       USERS: 'cw_users_v1',
       SESSION: 'cw_session_v1',
-      JOBS: 'cw_jobs_v1',
-      APPS: 'cw_apps_v1',
       ATS: 'cw_ats_v1',
-      SAVED: 'cw_saved_jobs_v1',
       RESUMES: 'cw_resumes_v1',
       SELECTIONS: 'cw_selections_v1',
       CHATS: 'cw_chats_v1',
@@ -21,14 +18,9 @@
     const SHORT_SECTOR = 9;   // sector buttons shown before "More sectors"
     function populateSectors() {
       const opt = (c, sel) => `<option value="${esc(c)}"${sel === c ? ' selected' : ''}>${esc(c)}</option>`;
-      const jobSel = document.getElementById('new-job-category'); if (jobSel) jobSel.innerHTML = SECTORS.map(c => opt(c)).join('');
       const resSel = document.getElementById('rs-category'); if (resSel) resSel.innerHTML = SECTORS.map(c => opt(c)).join('');
       const talSel = document.getElementById('talent-cat'); if (talSel) talSel.innerHTML = '<option value="ALL">All categories</option>' + SECTORS.map(c => opt(c)).join('');
-      const box = document.getElementById('category-filters'); if (!box) return;
-      const btn = (c, i) => `<button onclick="setCategoryFilter('${c.replace(/'/g, "\\'")}')" data-cat="${esc(c)}" class="cat-btn ${i >= SHORT_SECTOR ? 'hidden more-sector ' : ''}px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">${esc(c)}</button>`;
-      box.innerHTML = `<button onclick="setCategoryFilter('ALL')" data-cat="ALL" class="cat-btn active px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-cwBlue text-white transition">All Sectors</button>`
-        + SECTORS.map(btn).join('')
-        + `<button type="button" id="more-sectors-btn" onclick="toggleMoreSectors()" class="px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold border border-dashed border-cwBlue text-cwBlue hover:bg-cwBlueLight transition"><i class="fa-solid fa-chevron-down"></i> More sectors (+${SECTORS.length - SHORT_SECTOR})</button>`;
+      // Job category filters are rendered by the React Jobs component.
     }
     function toggleMoreSectors() {
       const hidden = document.querySelector('#category-filters .more-sector.hidden');

@@ -1,5 +1,7 @@
     // =====================================================================
-    // LANGUAGE & JOB BOARD + BOOKMARKS
+    // SHARED LEGACY UI HELPERS (language, share, talent view controls)
+    // The job board itself now lives in React (jobs slice); these helpers are
+    // still used by the not-yet-migrated Talent Board, Auth and Portal screens.
     // =====================================================================
     function toggleLanguage() {
       currentLang = currentLang === 'en' ? 'kh' : 'en';
@@ -36,11 +38,10 @@
       return false;
     }
 
-    // ---- Display limit (5 / 10 / 50 / All) and "See all" for Jobs and Talent Board ----
+    // ---- Display limit and "See all" for the Talent Board (Jobs uses React state) ----
     const PAGE_LIMIT_OPTIONS = ['5', '6', '8', '10', '50', 'ALL'];
     const PAGE_LIMIT_DEFAULT = { jobs: '6', talent: '8' };
     const pageLimit = { ...PAGE_LIMIT_DEFAULT };
-    // Every visit starts at the defaults (6 jobs, 8 applicants); the choice only lasts until the page is reloaded
     function limitItems(kind, list) {
       const v = pageLimit[kind];
       return v === 'ALL' ? list : list.slice(0, parseInt(v, 10));
@@ -64,13 +65,14 @@
     function setPageLimit(kind, val) {
       if (!PAGE_LIMIT_OPTIONS.includes(String(val))) return;
       pageLimit[kind] = String(val);
-      if (kind === 'jobs') renderJobs(window.__jobsList || []); else renderTalentBoard();
+      if (kind === 'talent') renderTalentBoard();
     }
 
-    // ---- List or box view, remembered in this browser ----
-    const VIEW_DEFAULTS = { jobs: 'list', talent: 'box' };
+    // ---- List or box view for the Talent Board, remembered in this browser ----
+    const VIEW_DEFAULTS = { talent: 'box' };
     function setView(kind, mode, remember = true) {
       const grid = document.getElementById(`${kind}-grid`);
+      if (!grid) return;
       grid.classList.toggle('view-list', mode === 'list');
       grid.classList.toggle('view-box', mode === 'box');
       document.querySelectorAll(`[data-view-for="${kind}"] button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === mode));
@@ -136,8 +138,8 @@
       if (!m) return;
       const id = decodeURIComponent(m[2]);
       if (m[1] === 'job') {
-        const job = jobsData.find(j => String(j.id) === id);
-        if (job) openJobModal(job.id); else showToast('This job is no longer available');
+        if (typeof window.openJobModal === 'function') window.openJobModal(id);
+        else showToast('This job is no longer available');
       } else {
         const card = document.getElementById(`talent-${id}`);
         if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); card.style.outline = '3px solid #0066cc'; }
@@ -147,139 +149,12 @@
     window.addEventListener('load', () => setTimeout(openSharedLink, 300));
     window.addEventListener('hashchange', openSharedLink);
 
-    function toggleSaveJob(event, jobId) {
-      event.stopPropagation();
-      if (!currentUser) { openAuthModal('login'); showToast('Log in to bookmark jobs'); return; }
-      const idx = savedJobIds.indexOf(jobId);
-      if (idx > -1) {
-        savedJobIds.splice(idx, 1);
-        showToast('Removed job from saved bookmarks');
-      } else {
-        savedJobIds.unshift(jobId);
-        showToast('Saved job to your bookmarks');
-      }
-      saveToStorage(`${STORAGE_KEYS.SAVED}_${currentUser.id}`, savedJobIds);
-      updateSavedCountUI();
-      filterJobs();
-    }
-
-    function toggleSavedFilter() {
-      if (!currentUser) { openAuthModal('login'); showToast('Log in to see your bookmarked jobs'); return; }
-      showSavedOnly = !showSavedOnly;
-      const btn = document.getElementById('saved-only-btn');
-      if (showSavedOnly) {
-        btn.className = 'px-3 py-2 rounded-xl border border-amber-300 bg-amber-100 text-amber-900 text-xs sm:text-sm font-bold transition flex items-center gap-1.5';
-      } else {
-        btn.className = 'px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 text-xs sm:text-sm font-semibold text-slate-700 transition flex items-center gap-1.5';
-      }
-      filterJobs();
-    }
-
-    function updateSavedCountUI() {
-      const el = document.getElementById('saved-jobs-count');
-      if (el) el.textContent = savedJobIds.length;
-    }
-
-    function renderJobs(list) {
-      const grid = document.getElementById('jobs-grid');
-      const emptyState = document.getElementById('jobs-empty-state');
-      const countLabel = document.getElementById('jobs-count-label');
-
-      window.__jobsList = list;
-      const total = list.length;
-      list = limitItems('jobs', list);
-      countLabel.textContent = total > list.length
-        ? `Showing ${list.length} of ${total} Jobs`
-        : `Showing ${total} ${total === 1 ? 'Job' : 'Jobs'}`;
-      syncLimitUI('jobs', total, list.length);
-
-      if (total === 0) {
-        grid.innerHTML = '';
-        emptyState.classList.remove('hidden');
-        return;
-      }
-
-      emptyState.classList.add('hidden');
-
-      grid.innerHTML = list.map(job => {
-        const isSaved = savedJobIds.includes(job.id);
-        const typeBadgeColor =
-          job.type === 'Part-time'
-            ? 'bg-amber-50 text-amber-700 border-amber-200'
-            : job.type === 'Freelance'
-            ? 'bg-purple-50 text-purple-700 border-purple-200'
-            : 'bg-cwBlueLight text-cwBlue border-blue-200';
-
-        const own = String(job.company).trim().toLowerCase().startsWith('clickworker');
-        const logo = employerLogoFor(job) || (own ? (document.getElementById('nav-logo') || {}).src || '' : '');
-        const initials = String(job.company).replace(/\(.*?\)|Co\.,?|Ltd\.?|&/gi, ' ').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-        const logoTile = logo
-          ? `<img src="${logo}" alt="${esc(job.company)} logo" class="jl-logo" />`
-          : `<span class="jl-logo jl-mono" role="img" aria-label="${esc(job.company)}">${esc(initials)}</span>`;
-
-        return `
-          <article class="jl ${job.cover ? 'jl-has-cover' : ''}">
-            ${job.cover ? `<img src="${job.cover}" alt="" class="jl-cover" />` : ''}
-            ${logoTile}
-            <div class="jl-main">
-              <h3 class="font-display font-extrabold text-base leading-snug"><button type="button" onclick="openJobSplit(${job.id})" class="text-left text-cwBlue hover:underline">${job.title}</button></h3>
-              <div class="text-sm font-semibold text-slate-700"><button type="button" onclick="openCompany(${job.id})" class="text-left hover:text-cwBlue hover:underline" title="View company profile">${job.company}</button></div>
-              <div class="text-xs text-slate-500">${job.khmerTitle || job.category}</div>
-              <div class="flex items-center gap-1.5 mt-1 text-xs text-slate-500"><i class="fa-solid fa-circle-check text-emerald-600"></i> Actively reviewing applicants</div>
-              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-slate-600">
-                <span><i class="fa-solid fa-location-dot text-cwRed"></i> ${job.location}</span>
-                <span class="font-bold text-cwNavy"><i class="fa-solid fa-money-bill-wave text-emerald-600"></i> ${job.salary}</span>
-                <span class="px-2.5 py-0.5 rounded-full font-bold border ${typeBadgeColor}">${job.type}</span>
-                <span class="font-bold text-cwRed">${job.posts}</span>
-              </div>
-              <div class="flex flex-wrap gap-1.5 mt-2">${job.benefits.slice(0, 3).map(b => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px]">${b}</span>`).join('')}</div>
-            </div>
-            <div class="jl-side">
-              <button type="button" onclick="openShare('job', '${job.id}')" class="w-10 h-10 shrink-0 rounded-xl border border-slate-200 text-slate-500 hover:text-cwBlue hover:border-cwBlue" title="Share job" aria-label="Share job"><i class="fa-solid fa-share-nodes"></i></button>
-              <button type="button" onclick="toggleSaveJob(event, ${job.id})" class="w-10 h-10 shrink-0 rounded-xl border ${isSaved ? 'border-amber-300 bg-amber-50 text-amber-500' : 'border-slate-200 text-slate-400 hover:text-amber-500'}" title="${isSaved ? 'Remove bookmark' : 'Save job'}" aria-label="${isSaved ? 'Remove bookmark' : 'Save job'}"><i class="${isSaved ? 'fa-solid' : 'fa-regular'} fa-bookmark"></i></button>
-              <button type="button" onclick="openJobModal(${job.id})" class="px-4 py-2.5 rounded-xl border-2 border-cwBlue text-cwBlue hover:bg-cwBlueLight text-xs font-bold whitespace-nowrap"><i class="fa-solid fa-bolt"></i> Easy Apply</button>
-              <button onclick="openJobSplit(${job.id})" class="px-4 py-2.5 rounded-xl bg-cwBlue hover:bg-cwBlueDark text-white text-xs font-bold whitespace-nowrap">See more <i class="fa-solid fa-arrow-right"></i></button>
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-
-    function setCategoryFilter(category) {
-      activeCategory = category;
-      document.querySelectorAll('.cat-btn').forEach(btn => {
-        if (btn.getAttribute('data-cat') === category) {
-          btn.className = 'cat-btn active px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-cwBlue text-white transition';
-        } else {
-          btn.className = 'cat-btn px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
-        }
-      });
-      filterJobs();
-    }
-
-    function syncSearchFromHero(val) {
-      document.getElementById('board-search-input').value = val;
-      filterJobs();
-    }
-
-    function syncTypeFromHero(val) {
-      document.getElementById('board-type-filter').value = val;
-      filterJobs();
-    }
-
-    // ---- Number of live jobs and published talent in each sector ----
+    // ---- Number of published talent in each sector ----
     function countBySector(items) {
       return items.reduce((m, x) => m.set(x.category, (m.get(x.category) || 0) + 1), new Map());
     }
     let talentSectorsOpen = false;   // Talent Board "More sectors" state
     function updateSectorCounts() {
-      const jobs = jobsData.filter(jobIsLive), jc = countBySector(jobs);
-      document.querySelectorAll('#category-filters .cat-btn').forEach(b => {
-        let tag = b.querySelector('.cnt');
-        if (!tag) { tag = document.createElement('span'); tag.className = 'cnt'; b.appendChild(tag); }
-        const c = b.getAttribute('data-cat');
-        tag.textContent = c === 'ALL' ? jobs.length : jc.get(c) || 0;
-      });
       const people = resumes.filter(r => r.published), tc = countBySector(people);
       const sel = document.getElementById('talent-cat'), box = document.getElementById('talent-sector-counts');
       if (!sel || !box) return;
@@ -287,7 +162,6 @@
         if (!o.hasAttribute('value')) o.setAttribute('value', o.textContent);
         o.textContent = o.value === 'ALL' ? `All categories (${people.length})` : `${o.value} (${tc.get(o.value) || 0})`;
       });
-      // Same look as the Featured Job Openings sector bar: sector order, counts, 9 shown + "More sectors"
       const chip = (value, label, n, i) => {
         const on = sel.value === value, extra = i >= SHORT_SECTOR && !talentSectorsOpen;
         const cls = on ? 'bg-cwBlue text-white font-bold' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold';
@@ -299,48 +173,3 @@
       box.querySelectorAll('.sc-btn').forEach(b => b.onclick = () => { sel.value = b.dataset.cat; renderTalentBoard(); });
     }
     function toggleTalentSectors() { talentSectorsOpen = !talentSectorsOpen; updateSectorCounts(); }
-
-    let __jobFilterSig = null;
-    function filterJobs() {
-      updateSectorCounts();
-      const searchQuery = document.getElementById('board-search-input').value.toLowerCase().trim();
-      const typeFilter = document.getElementById('board-type-filter').value;
-      const locationFilter = document.getElementById('hero-location-select').value;
-      // A new sector / search / type / location filter starts again at the default of 6 jobs
-      const __sig = [activeCategory, searchQuery, typeFilter, locationFilter, showSavedOnly].join('|');
-      if (__jobFilterSig !== null && __sig !== __jobFilterSig) pageLimit.jobs = PAGE_LIMIT_DEFAULT.jobs;
-      __jobFilterSig = __sig;
-
-      const filtered = jobsData.filter(job => {
-        if (!jobIsLive(job)) return false;   // unpublished or auto-disabled after 30 days
-        const matchesSaved = !showSavedOnly || savedJobIds.includes(job.id);
-        const matchesCat = activeCategory === 'ALL' || job.category === activeCategory;
-        const matchesType = typeFilter === 'ALL' || job.type === typeFilter;
-        const matchesLoc = locationFilter === 'ALL' || job.location.toLowerCase().includes(locationFilter.toLowerCase());
-        const matchesSearch =
-          !searchQuery ||
-          job.title.toLowerCase().includes(searchQuery) ||
-          (job.khmerTitle && job.khmerTitle.toLowerCase().includes(searchQuery)) ||
-          job.category.toLowerCase().includes(searchQuery) ||
-          job.description.toLowerCase().includes(searchQuery);
-
-        return matchesSaved && matchesCat && matchesType && matchesLoc && matchesSearch;
-      });
-
-      renderJobs(filtered);
-    }
-
-    function resetFilters() {
-      activeCategory = 'ALL';
-      showSavedOnly = false;
-      const savedBtn = document.getElementById('saved-only-btn');
-      savedBtn.className = 'px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-50 text-xs sm:text-sm font-semibold text-slate-700 transition flex items-center gap-1.5';
-
-      document.getElementById('board-search-input').value = '';
-      document.getElementById('hero-search-input').value = '';
-      document.getElementById('board-type-filter').value = 'ALL';
-      document.getElementById('hero-type-select').value = 'ALL';
-      document.getElementById('hero-location-select').value = 'ALL';
-      setCategoryFilter('ALL');
-    }
-

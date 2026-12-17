@@ -5,9 +5,11 @@ import './tailwind.css';
 import './print.css';
 import App from './App';
 import { installLegacyAuthBridge } from './auth/legacy-bridge';
+import { installLegacyJobsBridge } from './jobs/bridge';
 
-// Install the API session bridge before App starts loading the legacy scripts.
+// Install the API session and jobs bridges before App starts loading the legacy scripts.
 installLegacyAuthBridge();
+installLegacyJobsBridge();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element #root not found');

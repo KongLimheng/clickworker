@@ -1,7 +1,9 @@
-import { inline } from '../legacy/inline';
 import HeroSlider from './HeroSlider';
+import { setFilter, setSearchQuery } from '../jobs/store';
+import { useJobs } from '../jobs/useJobs';
 
 export default function Hero() {
+  const jobsState = useJobs();
   return (
     <section id="hero" className="relative overflow-hidden hero-tech border-b border-slate-800">
       <div className="absolute -top-24 -right-24 w-96 h-96 bg-cwBlue/20 rounded-full blur-3xl pointer-events-none" />
@@ -38,7 +40,8 @@ export default function Hero() {
                   <input
                     type="text"
                     id="hero-search-input"
-                    onInput={inline('syncSearchFromHero(this.value)')}
+                    value={jobsState.filters.q}
+                    onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder="Job title, skill, or keyword..."
                     data-i18n-placeholder="hero_search_placeholder"
                     className="w-full pl-9 pr-3 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-cwBlue focus:bg-white transition"
@@ -48,9 +51,9 @@ export default function Hero() {
                   <i className="fa-solid fa-location-dot text-cwRed text-xs absolute left-3.5" />
                   <select
                     id="hero-location-select"
-                    onChange={inline('filterJobs()')}
+                    value={jobsState.filters.location}
+                    onChange={(event) => setFilter('location', event.target.value)}
                     className="w-full pl-9 pr-3 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-cwBlue focus:bg-white transition appearance-none"
-                    defaultValue={'Phnom Penh'}
                   >
                     <option value="ALL" data-i18n="loc_all">
                       All Cambodia
@@ -65,7 +68,8 @@ export default function Hero() {
                   <i className="fa-solid fa-clock text-cwBlue text-xs absolute left-3" />
                   <select
                     id="hero-type-select"
-                    onChange={inline('syncTypeFromHero(this.value)')}
+                    value={jobsState.filters.type}
+                    onChange={(event) => setFilter('type', event.target.value)}
                     className="w-full pl-8 pr-2 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-cwBlue focus:bg-white transition appearance-none"
                   >
                     <option value="ALL" data-i18n="type_all">
@@ -79,7 +83,6 @@ export default function Hero() {
                 <div className="sm:col-span-2">
                   <a
                     href="#jobs"
-                    onClick={inline('filterJobs()')}
                     className="w-full h-full py-3 px-3 rounded-xl bg-cwRed hover:bg-cwRedDark text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md transition"
                   >
                     <span data-i18n="hero_search_btn">Find Jobs</span>

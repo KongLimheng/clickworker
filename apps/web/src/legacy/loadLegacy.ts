@@ -11,12 +11,9 @@ const SCRIPTS = [
   'features/company-gallery',
   'features/photo-lightbox',
   'features/auth',
-  'features/job-board',
-  'features/job-modal',
-  'features/company-profile',
+  'features/shared-ui',
   'features/candidate-portal',
   'features/account-settings',
-  'features/post-job',
   'features/ats-pipeline',
   'core/ui-helpers',
   'features/talent-board',
@@ -33,7 +30,6 @@ const SCRIPTS = [
   'main',
   'features/dashboard',
   'core/sync-logos',
-  'features/job-split',
 ];
 
 let started: Promise<void> | undefined;

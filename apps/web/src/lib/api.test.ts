@@ -203,6 +203,49 @@ describe('ClickworkerApi', () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe(BASE_URL + '/purchases/free');
   });
 
+  it('lists companies with filters and fetches a company by encoded slug', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const company = {
+      id: 'emp-1',
+      name: 'Angkor Tech Solutions',
+      slug: 'angkor-tech',
+      logoUrl: null,
+      sector: 'Information Technology & Software',
+      size: '11-50 Employees',
+      address: 'Phnom Penh',
+      website: 'https://angkor-tech.example',
+      description: 'Product engineering team',
+      contactName: 'Dara Sok',
+      contactTitle: 'HR Lead',
+      openJobs: 2,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    };
+    const list = { data: [company], meta: { page: 1, limit: 5, total: 1, totalPages: 1 } };
+    fetchMock.mockResolvedValueOnce(jsonResponse(list)).mockResolvedValueOnce(jsonResponse({ company }));
+    const api = new ClickworkerApi(BASE_URL);
+
+    const listed = await api.companies.list({ q: 'Angkor Tech', page: 1, limit: 5 });
+    const found = await api.companies.get(company.slug);
+
+    expect(listed).toEqual(list);
+    expect(found).toEqual({ company });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE_URL}/companies?q=Angkor+Tech&page=1&limit=5`);
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(`${BASE_URL}/companies/angkor-tech`);
+  });
+
+  it('closes/removes an employer job with DELETE and accepts a 204 response', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const api = new ClickworkerApi(BASE_URL);
+
+    await expect(api.jobs.remove('job-42')).resolves.toBeUndefined();
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE_URL}/jobs/job-42`);
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('DELETE');
+  });
+
   it('uploads multipart form data with the bearer token and no JSON content type', async () => {
     const fetchMock = vi.fn<typeof fetch>();
     vi.stubGlobal('fetch', fetchMock);
