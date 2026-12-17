@@ -246,6 +246,21 @@ function applySavedFlag(jobId: string, saved: boolean): void {
   }));
 }
 
+/** Fetches every saved job page (100 per API page) so filters run on the full list. */
+async function fetchAllSavedJobs(): Promise<JobDto[]> {
+  const pageSize = 100;
+  const all: JobDto[] = [];
+  let page = 1;
+  let totalPages = 1;
+  do {
+    const result = await api.jobs.saved({ limit: pageSize, page });
+    all.push(...result.data);
+    totalPages = result.meta.totalPages;
+    page += 1;
+  } while (page <= totalPages);
+  return all;
+}
+
 /** Loads the public job board or the authenticated user's saved list with current filters. */
 export async function reloadJobs(): Promise<void> {
   const requestId = ++jobsRequestId;
@@ -257,9 +272,10 @@ export async function reloadJobs(): Promise<void> {
     let jobs: JobDto[];
     let total: number;
     if (savedOnly && snapshot.status === 'authenticated') {
-      const result = await api.jobs.saved({ limit: apiLimit(limit), page: 1 });
-      jobs = filterSavedJobs(result.data, filters);
-      total = jobs.length;
+      const savedJobs = await fetchAllSavedJobs();
+      const filtered = filterSavedJobs(savedJobs, filters);
+      total = filtered.length;
+      jobs = limit === 'ALL' ? filtered : filtered.slice(0, apiLimit(limit));
     } else {
       const result = await api.jobs.list({
         ...toApiQuery(filters),
