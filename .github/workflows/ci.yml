@@ -1,0 +1,35 @@
+# Continuous integration: lint, typecheck, unit tests, build and integration tests.
+# Runs on every push to main and every pull request; cancels superseded runs.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      # Checkout and install with the committed package-lock.json.
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # Generate the Prisma client before typecheck/build/tests.
+      - run: npm run db:generate
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      # Testcontainers uses the runner's Docker daemon to start Postgres and Redis.
+      - run: npm run test:int
