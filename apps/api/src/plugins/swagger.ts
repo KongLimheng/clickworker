@@ -5,6 +5,8 @@ import type { AppInstance } from '../types/app-instance.js';
 import { jsonSchemaTransform } from 'fastify-type-provider-zod';
 
 export async function registerSwagger(app: AppInstance, config: AppConfig): Promise<void> {
+  if (config.NODE_ENV === 'production') return;
+
   await app.register(swagger, {
     openapi: {
       info: {

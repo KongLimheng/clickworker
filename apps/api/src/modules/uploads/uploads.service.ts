@@ -47,6 +47,8 @@ export interface UploadsServiceDeps {
   storage: StorageDriver;
   config: AppConfig;
   logger: Logger;
+  /** Resolves the payout owner for a file used as a payout receipt, if any. */
+  payoutOwnerForFile: (fileId: string) => Promise<string | null>;
 }
 
 export interface UploadInputQuery {
@@ -70,6 +72,7 @@ export function createUploadsService({
   storage,
   config,
   logger,
+  payoutOwnerForFile,
 }: UploadsServiceDeps) {
   const publicBaseUrl = config.API_PUBLIC_URL;
 
@@ -185,6 +188,8 @@ export function createUploadsService({
       let allowed = file.visibility === 'PUBLIC';
       if (!allowed && actor) {
         if (actor.role === 'ADMIN' || file.ownerId === actor.id) {
+          allowed = true;
+        } else if ((await payoutOwnerForFile(file.id)) === actor.id) {
           allowed = true;
         } else {
           const resumeIds = await resumes.resumeIdsForFile(file.id);

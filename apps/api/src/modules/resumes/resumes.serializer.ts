@@ -17,6 +17,13 @@ export interface ResumeSerializerOptions {
   publicBaseUrl: string;
 }
 
+const REDACTED_SUMMARY_LENGTH = 160;
+
+function redactedSummary(summary: string): string {
+  if (summary.length <= REDACTED_SUMMARY_LENGTH) return summary;
+  return `${summary.slice(0, REDACTED_SUMMARY_LENGTH)}…`;
+}
+
 export function serializeResume(
   resume: ResumeRecord,
   options: ResumeSerializerOptions,
@@ -41,34 +48,40 @@ export function serializeResume(
     yearsExperience: resume.yearsExperience,
     skills: resume.skills,
     languages: resume.languages,
-    summary: resume.summary,
-    background: resume.background,
-    highlights: resume.highlights,
-    tools: resume.tools,
+    summary: fullAccess ? resume.summary : redactedSummary(resume.summary),
+    background: fullAccess ? resume.background : null,
+    highlights: fullAccess ? resume.highlights : [],
+    tools: fullAccess ? resume.tools : null,
     availability: resume.availability,
     status: resume.status,
     published: resume.published,
-    experience: resume.experiences.map((entry) => ({
-      id: entry.id,
-      title: entry.title,
-      company: entry.company,
-      period: entry.period,
-      location: entry.location,
-      duties: entry.duties,
-      wins: entry.wins,
-    })),
-    education: resume.education.map((entry) => ({
-      id: entry.id,
-      degree: entry.degree,
-      institution: entry.institution,
-      year: entry.year,
-    })),
-    certifications: resume.certifications.map((entry) => ({
-      id: entry.id,
-      program: entry.program,
-      issuer: entry.issuer,
-      year: entry.year,
-    })),
+    experience: fullAccess
+      ? resume.experiences.map((entry) => ({
+          id: entry.id,
+          title: entry.title,
+          company: entry.company,
+          period: entry.period,
+          location: entry.location,
+          duties: entry.duties,
+          wins: entry.wins,
+        }))
+      : [],
+    education: fullAccess
+      ? resume.education.map((entry) => ({
+          id: entry.id,
+          degree: entry.degree,
+          institution: entry.institution,
+          year: entry.year,
+        }))
+      : [],
+    certifications: fullAccess
+      ? resume.certifications.map((entry) => ({
+          id: entry.id,
+          program: entry.program,
+          issuer: entry.issuer,
+          year: entry.year,
+        }))
+      : [],
     attachmentCount: resume.files.length,
     contactLocked: !fullAccess,
     price: price.total,

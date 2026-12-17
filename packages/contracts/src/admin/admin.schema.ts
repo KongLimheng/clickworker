@@ -80,14 +80,6 @@ export const AdminJobListSchema = PaginatedSchema(AdminJobSchema);
 
 export const AdminPayoutSchema = PayoutSchema.extend({
   processedBy: z.object({ id: z.string(), name: z.string().nullable() }).nullable(),
-  receipt: z
-    .object({
-      id: z.string(),
-      originalName: z.string(),
-      mimeType: z.string(),
-      size: z.number().int(),
-    })
-    .nullable(),
 });
 
 export type AdminPayoutDto = z.infer<typeof AdminPayoutSchema>;

@@ -249,6 +249,12 @@ export function createPayoutsService({
       return serializePayout(payout);
     },
 
+    /** Owner of the payout that uses this file as its receipt, if any. */
+    async receiptOwnerId(fileId: string): Promise<string | null> {
+      const payout = await repo.findByReceiptFileId(fileId);
+      return payout?.userId ?? null;
+    },
+
     async adminList(query: z.infer<typeof AdminPayoutListQuerySchema>): Promise<{
       data: ReturnType<typeof serializeAdminPayout>[];
       meta: ReturnType<typeof paginationMeta>;

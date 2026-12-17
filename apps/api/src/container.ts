@@ -129,6 +129,12 @@ export function createServices({ config, db, cache, redis, logger }: ServicesDep
     audit,
   });
 
+  let payoutsService: ReturnType<typeof createPayoutsService> | null = null;
+  function requirePayouts(): ReturnType<typeof createPayoutsService> {
+    if (!payoutsService) throw new Error('Payouts service is not initialised yet');
+    return payoutsService;
+  }
+
   const uploads = createUploadsService({
     repo: createUploadsRepository(db),
     resumes,
@@ -137,9 +143,10 @@ export function createServices({ config, db, cache, redis, logger }: ServicesDep
     storage: createStorage(config),
     config,
     logger,
+    payoutOwnerForFile: (fileId) => requirePayouts().receiptOwnerId(fileId),
   });
 
-  const payouts = createPayoutsService({
+  payoutsService = createPayoutsService({
     repo: createPayoutsRepository(db),
     users,
     resumes,
@@ -148,6 +155,7 @@ export function createServices({ config, db, cache, redis, logger }: ServicesDep
     audit,
     config,
   });
+  const payouts = requirePayouts();
 
   const admin = createAdminService({
     repo: createAdminRepository(db),

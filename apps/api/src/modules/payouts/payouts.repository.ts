@@ -4,14 +4,14 @@ import type { Pagination } from '../../shared/pagination.js';
 
 export type PayoutRequestUpdateInput = Prisma.PayoutRequestUpdateInput;
 
-export interface AdminPayoutRecord extends PayoutRequest {
+export const payoutInclude = {
+  receipt: { select: { id: true, originalName: true, mimeType: true, size: true } },
+} satisfies Prisma.PayoutRequestInclude;
+
+export type PayoutRecord = Prisma.PayoutRequestGetPayload<{ include: typeof payoutInclude }>;
+
+export interface AdminPayoutRecord extends PayoutRecord {
   processedBy: { id: string; name: string | null } | null;
-  receipt: {
-    id: string;
-    originalName: string;
-    mimeType: string;
-    size: number;
-  } | null;
 }
 
 export interface AdminPayoutListFilters {
@@ -25,12 +25,19 @@ export function createPayoutsRepository(db: DatabaseClient) {
       return db.$transaction(fn);
     },
 
-    async findById(id: string, tx?: Prisma.TransactionClient): Promise<PayoutRequest | null> {
-      return (tx ?? db).payoutRequest.findUnique({ where: { id } });
+    async findById(id: string, tx?: Prisma.TransactionClient): Promise<PayoutRecord | null> {
+      return (tx ?? db).payoutRequest.findUnique({ where: { id }, include: payoutInclude });
     },
 
-    async findByIdempotencyKey(key: string): Promise<PayoutRequest | null> {
-      return db.payoutRequest.findUnique({ where: { idempotencyKey: key } });
+    async findByIdempotencyKey(key: string): Promise<PayoutRecord | null> {
+      return db.payoutRequest.findUnique({ where: { idempotencyKey: key }, include: payoutInclude });
+    },
+
+    async findByReceiptFileId(fileId: string): Promise<{ userId: string } | null> {
+      return db.payoutRequest.findFirst({
+        where: { receiptFileId: fileId },
+        select: { userId: true },
+      });
     },
 
     async findPendingForUser(
@@ -46,16 +53,16 @@ export function createPayoutsRepository(db: DatabaseClient) {
     async create(
       data: Prisma.PayoutRequestUncheckedCreateInput,
       tx?: Prisma.TransactionClient,
-    ): Promise<PayoutRequest> {
-      return (tx ?? db).payoutRequest.create({ data });
+    ): Promise<PayoutRecord> {
+      return (tx ?? db).payoutRequest.create({ data, include: payoutInclude });
     },
 
     async update(
       id: string,
       data: Prisma.PayoutRequestUpdateInput,
       tx?: Prisma.TransactionClient,
-    ): Promise<PayoutRequest> {
-      return (tx ?? db).payoutRequest.update({ where: { id }, data });
+    ): Promise<PayoutRecord> {
+      return (tx ?? db).payoutRequest.update({ where: { id }, data, include: payoutInclude });
     },
 
     async delete(id: string): Promise<void> {
@@ -66,7 +73,7 @@ export function createPayoutsRepository(db: DatabaseClient) {
       userId: string,
       filters: { status?: 'PENDING' | 'APPROVED' | 'PAID' | 'REJECTED' },
       pagination: Pagination,
-    ): Promise<{ total: number; payouts: PayoutRequest[] }> {
+    ): Promise<{ total: number; payouts: PayoutRecord[] }> {
       const where: Prisma.PayoutRequestWhereInput = {
         userId,
         ...(filters.status ? { status: filters.status } : {}),
@@ -78,16 +85,18 @@ export function createPayoutsRepository(db: DatabaseClient) {
           orderBy: { createdAt: 'desc' },
           skip: pagination.skip,
           take: pagination.take,
+          include: payoutInclude,
         }),
       ]);
       return { total, payouts };
     },
 
-    async listRecentByUser(userId: string, take = 50): Promise<PayoutRequest[]> {
+    async listRecentByUser(userId: string, take = 50): Promise<PayoutRecord[]> {
       return db.payoutRequest.findMany({
         where: { userId },
         orderBy: { createdAt: 'desc' },
         take,
+        include: payoutInclude,
       });
     },
 
@@ -115,8 +124,8 @@ export function createPayoutsRepository(db: DatabaseClient) {
           skip: pagination.skip,
           take: pagination.take,
           include: {
+            ...payoutInclude,
             processedBy: { select: { id: true, name: true } },
-            receipt: { select: { id: true, originalName: true, mimeType: true, size: true } },
           },
         }),
       ]);

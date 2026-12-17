@@ -37,6 +37,7 @@ function payoutRecord(overrides: Partial<PayoutRequest> = {}): PayoutRequest {
       processedById: null,
       processedAt: null,
       receiptFileId: null,
+      receipt: null,
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T00:00:00.000Z'),
     }),
@@ -67,6 +68,7 @@ function setup(options: { availableCents?: number; configOverrides?: Record<stri
   const findById = vi.fn<PayoutsRepository['findById']>(async () => payoutRecord());
   const findByIdempotencyKey = vi.fn<PayoutsRepository['findByIdempotencyKey']>(async () => null);
   const findPendingForUser = vi.fn<PayoutsRepository['findPendingForUser']>(async () => null);
+  const findByReceiptFileId = vi.fn<PayoutsRepository['findByReceiptFileId']>(async () => null);
   const create = vi.fn<PayoutsRepository['create']>(async (data) =>
     payoutRecord({
       userId: data.userId,
@@ -102,6 +104,7 @@ function setup(options: { availableCents?: number; configOverrides?: Record<stri
     findById,
     findByIdempotencyKey,
     findPendingForUser,
+    findByReceiptFileId,
     create,
     update,
     delete: remove,
@@ -146,6 +149,7 @@ function setup(options: { availableCents?: number; configOverrides?: Record<stri
     repo,
     findById,
     findByIdempotencyKey,
+    findByReceiptFileId,
     findPendingForUser,
     create,
     update,
@@ -288,6 +292,14 @@ describe('payouts service', () => {
     findById.mockResolvedValueOnce(payoutRecord({ status: 'PENDING' }));
     await service.cancel(seeker, 'payout-1', context);
     expect(remove).toHaveBeenCalledWith('payout-1');
+  });
+
+  it('returns the payout owner for a receipt file and null for other files', async () => {
+    const { service, findByReceiptFileId } = setup();
+    findByReceiptFileId.mockResolvedValueOnce({ userId: 'seeker-1' });
+
+    await expect(service.receiptOwnerId('file-1')).resolves.toBe('seeker-1');
+    await expect(service.receiptOwnerId('file-2')).resolves.toBeNull();
   });
 
   it('validates admin status transitions, rejection reasons and receipt files', async () => {

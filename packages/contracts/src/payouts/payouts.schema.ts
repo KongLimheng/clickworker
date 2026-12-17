@@ -3,6 +3,13 @@ import { z } from 'zod';
 import { BankSchema, PayoutStatusSchema } from '../common/enums.schema.js';
 import { IsoDateSchema, NullableIsoDateSchema } from '../common/ids.schema.js';
 import { PaginatedSchema, PaginationQuerySchema } from '../common/pagination.schema.js';
+export const PayoutReceiptSchema = z.object({
+  id: z.string(),
+  originalName: z.string(),
+  mimeType: z.string(),
+  size: z.number().int(),
+});
+
 export const PayoutSchema = z.object({
   id: z.string(),
   userId: z.string(),
@@ -15,6 +22,7 @@ export const PayoutSchema = z.object({
   accountNumber: z.string().nullable(),
   hasKhqr: z.boolean(),
   rejectionReason: z.string().nullable(),
+  receipt: PayoutReceiptSchema.nullable(),
   createdAt: IsoDateSchema,
   processedAt: NullableIsoDateSchema,
 });
