@@ -18,9 +18,6 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createPrisma, type Prisma } from '../src/index.js';
-import { hash } from 'bcryptjs';
-import dotenv from 'dotenv';
 import {
   JOB_LIFE_DAYS,
   OWNER_SHARE,
@@ -30,6 +27,9 @@ import {
   resumeCompleteness,
   slugify,
 } from '@repo/contracts';
+import { hash } from 'bcryptjs';
+import dotenv from 'dotenv';
+import { createPrisma, type Prisma } from '../src/index.js';
 
 const SEED_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SEED_DIR, '../../..');
