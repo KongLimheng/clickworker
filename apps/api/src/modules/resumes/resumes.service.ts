@@ -34,10 +34,24 @@ export interface UnlockLookup {
   freeLeft(employerId: string): Promise<number>;
 }
 
+export interface ResumePriceSink {
+  upsert(resume: {
+    id: string;
+    ownerId: string;
+    headline: string;
+    category: string;
+    yearsExperience: number;
+    skills: string[];
+    languages: string[];
+  }): Promise<void>;
+  cents(resumeId: string): Promise<number | null>;
+}
+
 export interface ResumesServiceDeps {
   repo: ResumesRepository;
   users: UsersService;
   unlocks: UnlockLookup;
+  prices: ResumePriceSink;
   audit: AuditService;
   config: AppConfig;
 }
@@ -97,7 +111,7 @@ function completenessFor(
   });
 }
 
-export function createResumesService({ repo, users, unlocks, audit, config }: ResumesServiceDeps) {
+export function createResumesService({ repo, users, unlocks, prices, audit, config }: ResumesServiceDeps) {
   const publicBaseUrl = config.API_PUBLIC_URL;
 
   function serialize(record: ResumeRecord, viewer: Parameters<typeof serializeResume>[2]) {
@@ -257,7 +271,8 @@ export function createResumesService({ repo, users, unlocks, audit, config }: Re
 
     async quote(id: string, actor: Actor): Promise<ResumeQuote> {
       const resume = await requireRecord(id);
-      const price = calculateResumeQuote(resume);
+      const registeredCents = await prices.cents(resume.id);
+      const price = calculateResumeQuote(resume, registeredCents);
       if (actor.role !== 'EMPLOYER') return price;
       if (!resume.published || resume.approval !== 'APPROVED') {
         throw new NotFoundError('Resume not found');
@@ -332,6 +347,8 @@ export function createResumesService({ repo, users, unlocks, audit, config }: Re
         await repo.replaceNested(tx, resume.id, input);
         return resume;
       });
+
+      await prices.upsert(created);
 
       await audit.record({
         action: input.submit ? 'RESUME_SUBMITTED' : 'RESUME_CREATED',
@@ -431,6 +448,8 @@ export function createResumesService({ repo, users, unlocks, audit, config }: Re
         return resume;
       });
 
+      await prices.upsert(updated);
+
       await audit.record({
         action: input.submit ? 'RESUME_RESUBMITTED' : 'RESUME_UPDATED',
         entityType: 'Resume',
@@ -529,7 +548,7 @@ export function createResumesService({ repo, users, unlocks, audit, config }: Re
       if (resume.status === 'INACTIVE') {
         throw new ValidationError('Reactivate this resume before approving it', 'RESUME_INACTIVE');
       }
-      await repo.update(id, {
+      const updated = await repo.update(id, {
         approval: 'APPROVED',
         published: true,
         publishedAt: new Date(),
@@ -538,6 +557,7 @@ export function createResumesService({ repo, users, unlocks, audit, config }: Re
         reviewNote: note ?? null,
         scheduledAt: null,
       });
+      await prices.upsert(updated);
       await audit.record({
         action: 'RESUME_APPROVED',
         entityType: 'Resume',
@@ -587,7 +607,7 @@ export function createResumesService({ repo, users, unlocks, audit, config }: Re
   };
 }
 
-function calculateResumeQuote(resume: ResumeRecord): ResumeQuote {
+function calculateResumeQuote(resume: ResumeRecord, registeredCents: number | null): ResumeQuote {
   const price = calculateResumePrice({
     headline: resume.headline,
     category: resume.category,
@@ -595,8 +615,10 @@ function calculateResumeQuote(resume: ResumeRecord): ResumeQuote {
     skills: resume.skills,
     languages: resume.languages,
   });
+  const priceCents = registeredCents ?? Math.round(price.total * 100);
   return {
-    total: price.total,
+    total: priceCents / 100,
+    priceCents,
     breakdown: price.parts,
     freeUnlocksLeft: 0,
     hasPurchased: false,

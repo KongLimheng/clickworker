@@ -20,6 +20,8 @@ export function serializePurchase(purchase: PurchaseRecord): PurchaseDto {
     status: purchase.status,
     free: purchase.free || purchase.status === 'FREE',
     paymentId: purchase.paymentId,
+    paymentStatus: purchase.payment?.status ?? null,
+    paymentExpiresAt: purchase.payment ? purchase.payment.expiresAt.toISOString() : null,
     paymentRef: purchase.paymentRef,
     txnId: purchase.txnId,
     createdAt: purchase.createdAt.toISOString(),

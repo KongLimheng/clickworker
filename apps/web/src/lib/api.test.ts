@@ -187,6 +187,8 @@ describe('ClickworkerApi', () => {
       status: 'FREE',
       free: true,
       paymentId: null,
+      paymentStatus: null,
+      paymentExpiresAt: null,
       paymentRef: null,
       txnId: null,
       createdAt: '2026-01-01T00:00:00.000Z',

@@ -56,6 +56,7 @@ export const configSchema = z
     PAYOUT_MIN_CENTS: intFrom(2500, 0, 10_000_000),
     FREE_EMPLOYER_RESUMES: intFrom(5, 0, 100),
     PAYMENTS_AUTO_VERIFY: booleanFrom(false),
+    PAYMENT_EXPIRY_HOURS: intFrom(24, 1, 720),
     PAYMENT_KHQR_IMAGE_URL: optionalString,
     STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
     LOCAL_UPLOAD_DIR: z.string().default('apps/api/storage/uploads'),

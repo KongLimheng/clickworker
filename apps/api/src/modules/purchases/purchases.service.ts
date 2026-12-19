@@ -1,5 +1,8 @@
+import { randomUUID } from 'node:crypto';
+
 import {
   calculateResumePrice,
+  type PaymentStatus,
   type PurchaseDto,
   type PurchaseStatus,
   type ResumeQuote,
@@ -15,12 +18,28 @@ import type { UsersService } from '../users/users.service.js';
 import { serializePurchase } from './purchases.serializer.js';
 import type { PurchaseRecord, PurchasesRepository } from './purchases.repository.js';
 
+type PurchaseTx = NonNullable<Parameters<PurchasesRepository['findResumePrice']>[1]>;
+
 export interface ResumeLookup {
   getRecord(id: string): Promise<Resume>;
 }
 
+/** Fields needed to price a resume from the contract helper or the registry. */
+export interface ResumePriceSource {
+  id: string;
+  ownerId: string;
+  headline: string;
+  category: string;
+  yearsExperience: number;
+  skills: readonly string[];
+  languages: readonly string[];
+}
+
 export interface PaymentInstructions {
   reference: string | null;
+  paymentId: string | null;
+  status: PaymentStatus | null;
+  expiresAt: string | null;
   amount: number;
   currency: string;
   checkoutUrl: string | null;
@@ -56,10 +75,25 @@ function paymentRef(resumeId: string, employerId: string): string {
   return `CW-${resumePart}-${employerPart}`;
 }
 
+function calculatedPriceCents(resume: ResumePriceSource): number {
+  return Math.round(calculateResumePrice(resume).total * 100);
+}
+
 export function createPurchasesService({ repo, users, resumes, audit, config }: PurchasesServiceDeps) {
+  const paymentExpiryMs = config.PAYMENT_EXPIRY_HOURS * 60 * 60 * 1000;
+
+  function expiresAtFrom(now: Date): Date {
+    return new Date(now.getTime() + paymentExpiryMs);
+  }
+
   function paymentInstructions(purchase: PurchaseRecord): PaymentInstructions {
+    const payment = purchase.payment;
+    const reference = payment?.ref ?? purchase.paymentRef;
     return {
-      reference: purchase.paymentRef,
+      reference,
+      paymentId: payment?.id ?? purchase.paymentId,
+      status: payment?.status ?? null,
+      expiresAt: payment ? payment.expiresAt.toISOString() : null,
       amount: purchase.amountCents / 100,
       currency: 'USD',
       checkoutUrl: null,
@@ -67,9 +101,35 @@ export function createPurchasesService({ repo, users, resumes, audit, config }: 
       instructions: [
         'Open ABA, ACLEDA, Wing or any KHQR-supported banking app.',
         `Scan the Clickworker KHQR and pay $${(purchase.amountCents / 100).toFixed(2)}.`,
-        `Put ${purchase.paymentRef ?? 'your reference'} in the payment note, then confirm with the transaction ID from your receipt.`,
+        `Put ${reference ?? 'your reference'} in the payment note, then confirm with the transaction ID from your receipt.`,
       ],
     };
+  }
+
+  async function allocatePaymentRef(baseRef: string): Promise<string> {
+    if (!(await repo.findPaymentByRef(baseRef))) return baseRef;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const suffix = randomUUID().replaceAll('-', '').slice(0, 6).toUpperCase();
+      const candidate = `${baseRef}-${suffix}`;
+      if (!(await repo.findPaymentByRef(candidate))) return candidate;
+    }
+    throw new ConflictError('Could not allocate a payment reference', 'PAYMENT_REF_CONFLICT');
+  }
+
+  async function ensureResumePrice(
+    tx: PurchaseTx,
+    resume: ResumePriceSource,
+    priceCents: number,
+  ): Promise<void> {
+    const existing = await repo.findResumePrice(resume.id, tx);
+    if (!existing) {
+      await repo.upsertResumePrice({ resumeId: resume.id, ownerId: resume.ownerId, priceCents }, tx);
+    }
+  }
+
+  async function resolvedPriceCents(resume: ResumePriceSource): Promise<number> {
+    const registered = await repo.findResumePrice(resume.id);
+    return registered ? registered.priceCents : calculatedPriceCents(resume);
   }
 
   async function purchasableResume(resumeId: string, employerId: string): Promise<Resume> {
@@ -114,16 +174,86 @@ export function createPurchasesService({ repo, users, resumes, audit, config }: 
       throw new ConflictError('This purchase can no longer be confirmed', 'PURCHASE_NOT_PENDING');
     }
 
-    return repo.update(current.id, {
-      status: 'PAID',
-      activeKey: null,
-      verifiedAt: new Date(),
-      txnId: txnId ?? current.txnId,
+    const payment = current.payment;
+    if (!payment) {
+      // Legacy pending purchases created before srv_payments have no payment row.
+      return repo.update(current.id, {
+        status: 'PAID',
+        activeKey: null,
+        verifiedAt: new Date(),
+        txnId: txnId ?? current.txnId,
+      });
+    }
+
+    const now = new Date();
+    if (payment.status === 'EXPIRED' || (payment.status === 'PENDING' && payment.expiresAt <= now)) {
+      if (payment.status === 'PENDING') {
+        await repo.updatePayment(payment.id, { status: 'EXPIRED' });
+      }
+      throw new ConflictError(
+        'This payment has expired. Start a new payment to unlock the resume.',
+        'PAYMENT_EXPIRED',
+      );
+    }
+    if (payment.status !== 'PENDING' && payment.status !== 'PAID') {
+      throw new ConflictError('This payment can no longer be confirmed', 'PURCHASE_NOT_PENDING');
+    }
+
+    if (txnId) {
+      const existingTxn = await repo.findPaymentByTxnId(txnId);
+      if (existingTxn && existingTxn.id !== payment.id) {
+        throw new ConflictError('This transaction ID was already used', 'TXN_ID_IN_USE');
+      }
+    }
+
+    const nextTxnId = txnId ?? payment.txnId ?? current.txnId;
+    return repo.transaction(async (tx) => {
+      if (payment.status === 'PENDING') {
+        await repo.updatePayment(payment.id, { status: 'PAID', ...(txnId ? { txnId } : {}) }, tx);
+      }
+      return repo.update(
+        current.id,
+        {
+          status: 'PAID',
+          activeKey: null,
+          verifiedAt: now,
+          txnId: nextTxnId,
+        },
+        tx,
+      );
     });
   }
 
   return {
     freeUnlocksLeft: freeUnlocksLeftFor,
+
+    async registerResumePrice(resume: ResumePriceSource): Promise<number> {
+      const priceCents = calculatedPriceCents(resume);
+      await repo.upsertResumePrice({
+        resumeId: resume.id,
+        ownerId: resume.ownerId,
+        priceCents,
+      });
+      return priceCents;
+    },
+
+    async resumePriceCents(resumeId: string): Promise<number | null> {
+      const registered = await repo.findResumePrice(resumeId);
+      return registered ? registered.priceCents : null;
+    },
+
+    async expirePendingPayments(
+      now = new Date(),
+    ): Promise<{ expiredPayments: number; closedPurchases: number }> {
+      return repo.transaction(async (tx) => {
+        const expired = await repo.findExpiredPendingPayments(now, tx);
+        const ids = expired.map((payment) => payment.id);
+        if (ids.length === 0) return { expiredPayments: 0, closedPurchases: 0 };
+        const expiredPayments = await repo.markPaymentsExpired(ids, tx);
+        const closedPurchases = await repo.closePendingPurchasesForPayments(ids, tx);
+        return { expiredPayments, closedPurchases };
+      });
+    },
 
     async unlockSet(employerId: string, resumeIds: string[]): Promise<Set<string>> {
       const unlocked = await repo.findActiveResumeIds(employerId, resumeIds);
@@ -144,15 +274,18 @@ export function createPurchasesService({ repo, users, resumes, audit, config }: 
     },
 
     async quote(resumeId: string, employerId: string): Promise<ResumeQuote> {
-      const [resume, active, pending, freeLeft] = await Promise.all([
+      const [resume, active, pending, freeLeft, registered] = await Promise.all([
         resumes.getRecord(resumeId),
         repo.findActive(employerId, resumeId),
         repo.findPending(employerId, resumeId),
         freeUnlocksLeftFor(employerId),
+        repo.findResumePrice(resumeId),
       ]);
       const price = calculateResumePrice(resume);
+      const priceCents = registered ? registered.priceCents : Math.round(price.total * 100);
       return {
-        total: price.total,
+        total: priceCents / 100,
+        priceCents,
         breakdown: price.parts,
         freeUnlocksLeft: freeLeft,
         hasPurchased: Boolean(active),
@@ -179,8 +312,7 @@ export function createPurchasesService({ repo, users, resumes, audit, config }: 
       }
 
       const allowance = await users.getFreeResumeAllowance(employerId);
-      const price = calculateResumePrice(resume);
-      const listPriceCents = Math.round(price.total * 100);
+      const listPriceCents = await resolvedPriceCents(resume);
 
       const purchase = await repo.transaction(async (tx) => {
         const used = await repo.countFreeInTx(tx, employerId);
@@ -237,42 +369,116 @@ export function createPurchasesService({ repo, users, resumes, audit, config }: 
         throw new ConflictError('You have already unlocked this resume', 'ALREADY_UNLOCKED');
       }
 
-      const price = calculateResumePrice(resume);
-      const amountCents = Math.round(price.total * 100);
+      const amountCents = await resolvedPriceCents(resume);
       const shares = splitUnlockAmount(amountCents, config.OWNER_SHARE_PERCENT);
       const pendingKey = `pending:${employerId}:${resume.id}`;
+      const now = new Date();
 
       const existingPending = await repo.findByActiveKey(pendingKey);
+      let purchase: PurchaseRecord;
       if (existingPending) {
-        await repo.update(existingPending.id, {
-          amountCents,
-          listPriceCents: amountCents,
-          ...shares,
-        });
         const pending = await repo.findById(existingPending.id);
         if (!pending) throw new NotFoundError('Purchase not found');
-        return { purchase: serializePurchase(pending), payment: paymentInstructions(pending) };
-      }
+        const activePayment = pending.payment;
+        const reusable =
+          activePayment !== null &&
+          activePayment.status === 'PENDING' &&
+          activePayment.expiresAt > now &&
+          activePayment.amountCents === amountCents;
 
-      let purchase = await repo.create({
-        resumeId: resume.id,
-        employerId,
-        ownerId: resume.ownerId,
-        amountCents,
-        listPriceCents: amountCents,
-        ...shares,
-        status: 'PENDING',
-        free: false,
-        activeKey: pendingKey,
-        paymentRef: paymentRef(resume.id, employerId),
-        ...(idempotencyKey ? { idempotencyKey } : {}),
-      });
+        if (reusable && activePayment) {
+          purchase = await repo.transaction(async (tx) => {
+            await ensureResumePrice(tx, resume, amountCents);
+            return repo.update(
+              pending.id,
+              {
+                amountCents,
+                listPriceCents: amountCents,
+                ...shares,
+                paymentRef: activePayment.ref,
+              },
+              tx,
+            );
+          });
+        } else {
+          // Reissue a fresh Payment for a pending Purchase whose Payment is missing,
+          // expired, or was created for a different price (e.g. after backfill).
+          const ref = await allocatePaymentRef(paymentRef(resume.id, employerId));
+          const expiresAt = expiresAtFrom(now);
+          purchase = await repo.transaction(async (tx) => {
+            await ensureResumePrice(tx, resume, amountCents);
+            if (activePayment && activePayment.status === 'PENDING') {
+              await repo.updatePayment(activePayment.id, { status: 'EXPIRED' }, tx);
+            }
+            const payment = await repo.createPayment(
+              {
+                ref,
+                employerId,
+                resumeId: resume.id,
+                amountCents,
+                status: 'PENDING',
+                expiresAt,
+              },
+              tx,
+            );
+            return repo.update(
+              pending.id,
+              {
+                amountCents,
+                listPriceCents: amountCents,
+                ...shares,
+                paymentId: payment.id,
+                paymentRef: ref,
+              },
+              tx,
+            );
+          });
+        }
+      } else {
+        const ref = await allocatePaymentRef(paymentRef(resume.id, employerId));
+        const expiresAt = expiresAtFrom(now);
+        purchase = await repo.transaction(async (tx) => {
+          await ensureResumePrice(tx, resume, amountCents);
+          const payment = await repo.createPayment(
+            {
+              ref,
+              employerId,
+              resumeId: resume.id,
+              amountCents,
+              status: 'PENDING',
+              expiresAt,
+            },
+            tx,
+          );
+          return repo.create(
+            {
+              resumeId: resume.id,
+              employerId,
+              ownerId: resume.ownerId,
+              amountCents,
+              listPriceCents: amountCents,
+              ...shares,
+              status: 'PENDING',
+              free: false,
+              activeKey: pendingKey,
+              paymentId: payment.id,
+              paymentRef: ref,
+              ...(idempotencyKey ? { idempotencyKey } : {}),
+            },
+            tx,
+          );
+        });
+      }
 
       if (config.PAYMENTS_AUTO_VERIFY) {
         try {
           purchase = await activate(purchase.id, `DEV-${Date.now().toString(36).toUpperCase()}`);
         } catch (error) {
+          const paymentId = purchase.paymentId;
           await repo.delete(purchase.id).catch(() => undefined);
+          if (paymentId) {
+            await repo.updatePayment(paymentId, { status: 'FAILED' }).catch(() => undefined);
+          }
           throw error;
         }
       }
@@ -324,7 +530,12 @@ export function createPurchasesService({ repo, users, resumes, audit, config }: 
       if (purchase.status !== 'PENDING') {
         throw new ValidationError('Only pending purchases can be cancelled', 'PURCHASE_NOT_PENDING');
       }
-      await repo.delete(purchase.id);
+      await repo.transaction(async (tx) => {
+        if (purchase.payment && purchase.payment.status === 'PENDING') {
+          await repo.updatePayment(purchase.payment.id, { status: 'EXPIRED' }, tx);
+        }
+        await repo.delete(purchase.id, tx);
+      });
       await audit.record({
         action: 'PURCHASE_CANCELLED',
         entityType: 'Purchase',
@@ -375,10 +586,19 @@ export function createPurchasesService({ repo, users, resumes, audit, config }: 
       if (purchase.status === 'REFUNDED') {
         throw new ConflictError('This purchase was already refunded', 'ALREADY_REFUNDED');
       }
-      return repo.update(purchase.id, {
-        status: 'REFUNDED',
-        activeKey: null,
-        refundedAt: new Date(),
+      return repo.transaction(async (tx) => {
+        if (purchase.paymentId) {
+          await repo.updatePayment(purchase.paymentId, { status: 'REFUNDED' }, tx);
+        }
+        return repo.update(
+          purchase.id,
+          {
+            status: 'REFUNDED',
+            activeKey: null,
+            refundedAt: new Date(),
+          },
+          tx,
+        );
       });
     },
 

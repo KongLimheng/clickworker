@@ -28,6 +28,8 @@ import { createPurchasesRepository } from './modules/purchases/purchases.reposit
 import { createPurchasesService, type PurchasesService } from './modules/purchases/purchases.service.js';
 import { createResumesRepository } from './modules/resumes/resumes.repository.js';
 import { createResumesService } from './modules/resumes/resumes.service.js';
+import { createSelectionsRepository } from './modules/selections/selections.repository.js';
+import { createSelectionsService } from './modules/selections/selections.service.js';
 import { createUploadsRepository } from './modules/uploads/uploads.repository.js';
 import { createUploadsService } from './modules/uploads/uploads.service.js';
 import { createUsersRepository } from './modules/users/users.repository.js';
@@ -75,6 +77,12 @@ export function createServices({ config, db, cache, redis, logger }: ServicesDep
       hasPending: (employerId, resumeId) => requirePurchases().hasPending(employerId, resumeId),
       freeLeft: (employerId) => requirePurchases().freeUnlocksLeft(employerId),
     },
+    prices: {
+      upsert: async (resume) => {
+        await requirePurchases().registerResumePrice(resume);
+      },
+      cents: (resumeId) => requirePurchases().resumePriceCents(resumeId),
+    },
   });
 
   purchasesService = createPurchasesService({
@@ -118,6 +126,13 @@ export function createServices({ config, db, cache, redis, logger }: ServicesDep
     repo: createBookmarksRepository(db),
     resumes,
     purchases,
+  });
+
+  const selections = createSelectionsService({
+    repo: createSelectionsRepository(db),
+    resumes,
+    purchases,
+    audit,
   });
 
   const chat = createChatService({
@@ -187,6 +202,7 @@ export function createServices({ config, db, cache, redis, logger }: ServicesDep
     ats,
     applications,
     bookmarks,
+    selections,
     chat,
     uploads,
     payouts,

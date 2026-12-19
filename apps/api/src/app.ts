@@ -25,6 +25,7 @@ import { metaRoutes } from './modules/meta/meta.routes.js';
 import { adminPayoutRoutes, payoutRoutes } from './modules/payouts/payouts.routes.js';
 import { purchaseRoutes } from './modules/purchases/purchases.routes.js';
 import { resumeRoutes } from './modules/resumes/resumes.routes.js';
+import { selectionRoutes } from './modules/selections/selections.routes.js';
 import { uploadRoutes } from './modules/uploads/uploads.routes.js';
 import { usersRoutes } from './modules/users/users.routes.js';
 import { registerAuth } from './plugins/auth.js';
@@ -123,6 +124,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<AppInstan
       await api.register(applicationRoutes(services.applications));
       await api.register(atsRoutes(services.ats));
       await api.register(bookmarkRoutes(services.bookmarks));
+      await api.register(selectionRoutes(services.selections));
       await api.register(chatRoutes(services.chat));
       await api.register(purchaseRoutes(services.purchases));
       await api.register(payoutRoutes(services.payouts));
