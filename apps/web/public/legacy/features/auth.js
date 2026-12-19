@@ -40,6 +40,8 @@
     function renderAuthUI() {
       renderEmployerBanner();
       renderTalentBoard();
+      // Refresh the pipeline here so logout/session-clear also replaces cards before the guest early return.
+      if (document.getElementById('ats-pipeline-grid')) renderAtsPipeline();
       if (!currentUser) closeResumeDetails();
       renderChatBadge();
       const deskOut = document.getElementById('desktop-auth-logged-out');
@@ -105,7 +107,6 @@
         navWsText.textContent = 'My Portal';
         mobWsLabel.textContent = 'Open My Portal';
       }
-      if (document.getElementById('ats-pipeline-grid')) renderAtsPipeline();   // role may have changed: refresh pipeline permissions
       document.querySelectorAll('[data-post-job]').forEach(b => b.classList.toggle('post-job-hidden', !!currentUser && currentUser.role === 'seeker'));   // Job Seekers cannot post vacancies
       document.querySelectorAll('[data-new-resume]').forEach(b => b.classList.toggle('new-resume-hidden', !(currentUser && currentUser.role === 'seeker')));   // New Resume: Job Seekers only
     }
