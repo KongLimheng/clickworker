@@ -2,6 +2,12 @@
     // CANDIDATE PORTAL DRAWER (VERIFIED PROFILE + SAVED + APPLICATIONS)
     // =====================================================================
     function openApplicationsDrawer() {
+      // The portal reads currentUser; signed-out visitors must sign in first.
+      if (!currentUser) {
+        closeApplicationsDrawer();
+        openAuthModal('login');
+        return;
+      }
       updateApplicationsUI();
       const drawer = document.getElementById('applications-drawer');
       drawer.classList.remove('hidden');
