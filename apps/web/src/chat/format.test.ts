@@ -7,6 +7,7 @@ import {
   formatThreadTime,
   groupMessagesByDay,
   maxChatWindows,
+  resolveDockEscape,
   sortThreadsByRecent,
   splitThreadsByTab,
   threadIsOther,
@@ -83,5 +84,53 @@ describe('chat dock helpers', () => {
     expect(groups).toHaveLength(2);
     expect(groups[0]?.messages).toHaveLength(2);
     expect(groups[1]?.messages).toHaveLength(1);
+  });
+});
+
+describe('messaging dock Escape rule', () => {
+  it('ignores Escape while another modal dialog is open', () => {
+    expect(
+      resolveDockEscape({
+        windows: [{ id: 'w1', minimized: false }],
+        inboxOpen: true,
+        otherDialogOpen: true,
+      }),
+    ).toEqual({ type: 'none' });
+  });
+
+  it('minimizes the topmost expanded chat window first', () => {
+    expect(
+      resolveDockEscape({
+        windows: [
+          { id: 'w1', minimized: false },
+          { id: 'w2', minimized: false },
+          { id: 'w3', minimized: true },
+        ],
+        inboxOpen: true,
+        otherDialogOpen: false,
+      }),
+    ).toEqual({ type: 'minimize-window', windowId: 'w2' });
+  });
+
+  it('closes a minimized window when no window is expanded', () => {
+    expect(
+      resolveDockEscape({
+        windows: [
+          { id: 'w1', minimized: true },
+          { id: 'w2', minimized: true },
+        ],
+        inboxOpen: true,
+        otherDialogOpen: false,
+      }),
+    ).toEqual({ type: 'close-window', windowId: 'w2' });
+  });
+
+  it('closes the inbox when no chat windows remain, else does nothing', () => {
+    expect(resolveDockEscape({ windows: [], inboxOpen: true, otherDialogOpen: false })).toEqual({
+      type: 'close-inbox',
+    });
+    expect(resolveDockEscape({ windows: [], inboxOpen: false, otherDialogOpen: false })).toEqual({
+      type: 'none',
+    });
   });
 });

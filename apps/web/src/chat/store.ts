@@ -194,6 +194,11 @@ export function closeChat(): void {
   setState({ inboxOpen: false, windows: [] });
 }
 
+/** Closes just the inbox panel, leaving any chat windows untouched. */
+export function closeInbox(): void {
+  setState({ inboxOpen: false });
+}
+
 /** Toggles the inbox panel, opening the login modal for guests. */
 export function toggleInbox(): void {
   const snapshot = session.getSnapshot();

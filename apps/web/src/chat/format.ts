@@ -131,3 +131,42 @@ export function groupMessagesByDay(messages: readonly ChatMessageDto[]): Array<{
   }
   return groups;
 }
+
+export interface EscapeWindow {
+  id: string;
+  minimized: boolean;
+}
+
+export type DockEscapeAction =
+  | { type: 'minimize-window'; windowId: string }
+  | { type: 'close-window'; windowId: string }
+  | { type: 'close-inbox' }
+  | { type: 'none' };
+
+/**
+ * Decides what Escape should do in the messaging dock:
+ * 1. ignore while another modal dialog is open;
+ * 2. minimize the topmost expanded chat window;
+ * 3. otherwise close the topmost minimized chat window;
+ * 4. otherwise close the inbox panel;
+ * 5. otherwise do nothing.
+ */
+export function resolveDockEscape(input: {
+  windows: readonly EscapeWindow[];
+  inboxOpen: boolean;
+  otherDialogOpen: boolean;
+}): DockEscapeAction {
+  if (input.otherDialogOpen) return { type: 'none' };
+  for (let index = input.windows.length - 1; index >= 0; index -= 1) {
+    const candidate = input.windows[index];
+    if (candidate && !candidate.minimized) {
+      return { type: 'minimize-window', windowId: candidate.id };
+    }
+  }
+  for (let index = input.windows.length - 1; index >= 0; index -= 1) {
+    const candidate = input.windows[index];
+    if (candidate) return { type: 'close-window', windowId: candidate.id };
+  }
+  if (input.inboxOpen) return { type: 'close-inbox' };
+  return { type: 'none' };
+}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent, KeyboardEvent } from 'react';
+import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { ChatThreadDto } from '@repo/contracts';
 
 import { useSession } from '../auth/useSession';
@@ -11,13 +11,16 @@ import {
   formatMessageTime,
   formatThreadTime,
   groupMessagesByDay,
+  resolveDockEscape,
   splitThreadsByTab,
   threadPreview,
   unreadBadgeText,
   type ChatViewer,
 } from '../chat/format';
 import {
+  closeInbox,
   closeWindow,
+  getChatState,
   loadMessages,
   markAllRead,
   openWindow,
@@ -32,6 +35,30 @@ import {
 import { useChat } from '../chat/useChat';
 
 const AVATAR_TONES = ['bg-cwBlue', 'bg-cwRed', 'bg-emerald-600', 'bg-violet-600', 'bg-amber-600'];
+
+/** Selectors for modal dialogs / drawers that own Escape while they are open. */
+const OPEN_DIALOG_SELECTOR = [
+  '[role="dialog"]',
+  '#auth-modal',
+  '#job-modal',
+  '#job-split',
+  '#resume-modal',
+  '#resume-detail-modal',
+  '#applications-drawer',
+  '#post-job-modal',
+  '#dash-root',
+  '#pay-modal',
+  '#postjob-ad',
+].join(', ');
+
+/** True when a visible modal dialog/drawer other than the messaging dock is open. */
+function hasOpenDialog(): boolean {
+  for (const element of document.querySelectorAll<HTMLElement>(OPEN_DIALOG_SELECTOR)) {
+    if (element.closest('.hidden')) continue;
+    if (element.getClientRects().length > 0) return true;
+  }
+  return false;
+}
 
 /** Deterministic avatar color for a display name. */
 function avatarTone(name: string): string {
@@ -89,7 +116,7 @@ function ChatWindow({
     if (sent) setDraft('');
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
       if (!sending && draft.trim()) {
@@ -106,6 +133,7 @@ function ChatWindow({
     <section
       className={`msg-win ${minimized ? 'msg-win-min' : ''} pointer-events-auto w-[21rem] h-[30rem] max-h-[calc(100vh-1rem)] bg-white border border-slate-300 rounded-t-xl shadow-2xl flex flex-col overflow-hidden`}
       aria-label={`Chat with ${otherName}`}
+      aria-keyshortcuts="Escape"
     >
       <header className="flex items-center gap-2.5 px-3 py-2.5 border-b border-slate-200 shrink-0">
         <Avatar name={otherName} size="w-9 h-9 text-xs" />
@@ -269,6 +297,27 @@ export default function MessagingDock() {
     return () => window.removeEventListener('focus', onFocus);
   }, [sessionState.status]);
 
+  useEffect(() => {
+    if (sessionState.status !== 'authenticated') return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const current = getChatState();
+      const otherDialogOpen = hasOpenDialog();
+      const action = resolveDockEscape({
+        windows: current.windows,
+        inboxOpen: current.inboxOpen,
+        otherDialogOpen,
+      });
+      if (action.type === 'none') return;
+      event.preventDefault();
+      if (action.type === 'minimize-window') toggleMinimizeWindow(action.windowId);
+      else if (action.type === 'close-window') closeWindow(action.windowId);
+      else closeInbox();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [sessionState.status]);
+
   if (sessionState.status !== 'authenticated' || !user) return null;
 
   const viewer: ChatViewer = { id: user.id, role: user.role };
@@ -316,6 +365,7 @@ export default function MessagingDock() {
         id="msg-inbox"
         className="pointer-events-auto w-[18rem] max-w-[calc(100vw-1rem)] bg-white border border-slate-300 rounded-t-xl shadow-2xl overflow-hidden"
         aria-label="Messaging"
+        aria-keyshortcuts="Escape"
       >
         <header className="flex items-center gap-2.5 px-3 py-2.5">
           <button
