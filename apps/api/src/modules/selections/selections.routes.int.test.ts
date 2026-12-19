@@ -226,4 +226,76 @@ describe('selections routes (integration)', () => {
     expect(removed.statusCode).toBe(204);
     expect(await app.db.selection.count()).toBe(0);
   });
+
+  it('blocks re-selecting or hiring after the unlock is refunded while withdraw stays open', async () => {
+    const seeker = await registerSeeker(app, { email: 'sel4-seeker@test.local' });
+    const employer = await registerEmployer(app, { email: 'sel4-employer@test.local' });
+    const resumeId = await seedPublishedResume(app, seeker.userId);
+    await unlockWithFreeAllowance(app, employer, resumeId, 'sel-unlock-4a');
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/v1/selections',
+      headers: authHeader(employer.accessToken),
+      payload: { resumeId },
+    });
+    const selectionId = created.json<{ selection: { id: string } }>().selection.id;
+
+    const withdraw = await app.inject({
+      method: 'PATCH',
+      url: `/v1/selections/${selectionId}`,
+      headers: authHeader(employer.accessToken),
+      payload: { status: 'WITHDRAWN' },
+    });
+    expect(withdraw.statusCode).toBe(200);
+
+    await app.db.purchase.updateMany({
+      where: { employerId: employer.userId, resumeId },
+      data: { status: 'REFUNDED', activeKey: null },
+    });
+
+    const reactivate = await app.inject({
+      method: 'PATCH',
+      url: `/v1/selections/${selectionId}`,
+      headers: authHeader(employer.accessToken),
+      payload: { status: 'SELECTED' },
+    });
+    expect(reactivate.statusCode).toBe(403);
+    expect(reactivate.json()).toMatchObject({ error: { code: 'SELECTION_UNLOCK_REQUIRED' } });
+    expect((await app.db.selection.findUniqueOrThrow({ where: { id: selectionId } })).status).toBe(
+      'WITHDRAWN',
+    );
+
+    const hire = await app.inject({
+      method: 'PATCH',
+      url: `/v1/selections/${selectionId}`,
+      headers: authHeader(employer.accessToken),
+      payload: { status: 'HIRED' },
+    });
+    expect(hire.statusCode).toBe(403);
+    expect(hire.json()).toMatchObject({ error: { code: 'SELECTION_UNLOCK_REQUIRED' } });
+
+    await unlockWithFreeAllowance(app, employer, resumeId, 'sel-unlock-4b');
+    const reactivated = await app.inject({
+      method: 'PATCH',
+      url: `/v1/selections/${selectionId}`,
+      headers: authHeader(employer.accessToken),
+      payload: { status: 'SELECTED' },
+    });
+    expect(reactivated.statusCode).toBe(200);
+    expect(reactivated.json().selection.status).toBe('SELECTED');
+
+    await app.db.purchase.updateMany({
+      where: { employerId: employer.userId, resumeId, status: { in: ['PAID', 'FREE'] } },
+      data: { status: 'REFUNDED', activeKey: null },
+    });
+    const withdrawAfterRefund = await app.inject({
+      method: 'PATCH',
+      url: `/v1/selections/${selectionId}`,
+      headers: authHeader(employer.accessToken),
+      payload: { status: 'WITHDRAWN' },
+    });
+    expect(withdrawAfterRefund.statusCode).toBe(200);
+    expect(withdrawAfterRefund.json().selection.status).toBe('WITHDRAWN');
+  });
 });

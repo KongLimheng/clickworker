@@ -103,9 +103,13 @@ export function createSelectionsService({ repo, resumes, purchases, audit }: Sel
       }
       if (selection.status === status) return serializeSelection(selection);
 
-      if (status === 'HIRED') {
+      if (status === 'SELECTED' || status === 'HIRED') {
         await requireSelectableResume(selection.resumeId);
-        await requireUnlocked(actor.id, selection.resumeId, 'marking as hired');
+        await requireUnlocked(
+          actor.id,
+          selection.resumeId,
+          status === 'HIRED' ? 'marking as hired' : 'selecting',
+        );
       }
 
       const updated = await repo.transaction(async (tx) => {
