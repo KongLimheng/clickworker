@@ -203,7 +203,6 @@
           [...atsCandidates, ...selections, ...chat.threads].forEach(x => { if (x.employerId === currentUser.id) x.company = company; });
           saveToStorage(STORAGE_KEYS.ATS, atsCandidates);
           saveToStorage(STORAGE_KEYS.SELECTIONS, selections);
-          saveToStorage(STORAGE_KEYS.CHATS, chat);
         }
       }
       Object.assign(currentUser, changes);
