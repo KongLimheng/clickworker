@@ -1,4 +1,5 @@
 import { inline } from '../legacy/inline';
+import { openLegalCenter } from '../legal/events';
 
 export default function SiteFooter() {
   return (
@@ -48,6 +49,46 @@ export default function SiteFooter() {
               <li>
                 <a href="#leadership" className="hover:text-white transition">
                   About Us
+                </a>
+              </li>
+              <li className="pt-2 text-[10px] uppercase tracking-wider text-slate-500 font-bold">Legal</li>
+              <li>
+                <a
+                  href="#legal-privacy"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    openLegalCenter('privacy');
+                  }}
+                  className="hover:text-white transition"
+                >
+                  <i className="fa-solid fa-user-shield mr-1.5 text-[10px]" aria-hidden="true" />
+                  Privacy Policy
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#legal-conduct"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    openLegalCenter('conduct');
+                  }}
+                  className="hover:text-white transition"
+                >
+                  <i className="fa-solid fa-handshake mr-1.5 text-[10px]" aria-hidden="true" />
+                  Code of Conduct
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#legal-service"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    openLegalCenter('service');
+                  }}
+                  className="hover:text-white transition"
+                >
+                  <i className="fa-solid fa-file-signature mr-1.5 text-[10px]" aria-hidden="true" />
+                  Service Agreement
                 </a>
               </li>
             </ul>

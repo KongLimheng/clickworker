@@ -30,6 +30,9 @@ import LightboxModal from './components/LightboxModal';
 import DashRoot from './components/DashRoot';
 import CompanyModal from './components/CompanyModal';
 import JobSplit from './components/JobSplit';
+import LegalCenter from './components/LegalCenter';
+import PostJobAdPopup from './components/PostJobAdPopup';
+import FeaturedTalents from './components/FeaturedTalents';
 
 export default function App() {
   useEffect(() => {
@@ -53,6 +56,7 @@ export default function App() {
       <EmployerTopBanner />
       <Hero />
       <Jobs />
+      <FeaturedTalents />
       <Talent />
       <TechBanner />
       <HowItWorks />
@@ -68,6 +72,8 @@ export default function App() {
       <DashRoot />
       <CompanyModal />
       <JobSplit />
+      <LegalCenter />
+      <PostJobAdPopup />
     </>
   );
 }

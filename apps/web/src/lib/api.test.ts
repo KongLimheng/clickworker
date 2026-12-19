@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiContractError, ApiError, ApiNetworkError, ClickworkerApi } from './api';
+import { resumeDto } from '../test/fixtures';
 
 /** HTTP-boundary tests for the schema-validated ClickworkerApi client. */
 const BASE_URL = 'http://api.test/v1';
@@ -244,6 +245,20 @@ describe('ClickworkerApi', () => {
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE_URL}/jobs/job-42`);
     expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('DELETE');
+  });
+
+  it('lists public resumes for the featured talents carousel with paging params', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const resume = resumeDto();
+    const list = { data: [resume], meta: { page: 1, limit: 9, total: 1, totalPages: 1 } };
+    fetchMock.mockResolvedValueOnce(jsonResponse(list));
+    const api = new ClickworkerApi(BASE_URL);
+
+    const result = await api.resumes.list({ limit: 9, page: 1 });
+
+    expect(result).toEqual(list);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE_URL}/resumes?limit=9&page=1`);
   });
 
   it('uploads multipart form data with the bearer token and no JSON content type', async () => {
