@@ -111,6 +111,7 @@ export const ResumeWithCompletenessSchema = z.object({
 
 export const ResumeQuoteSchema = z.object({
   total: z.number(),
+  priceCents: z.number().int().nonnegative(),
   breakdown: z.array(ResumePricePartSchema),
   freeUnlocksLeft: z.number().int(),
   hasPurchased: z.boolean(),

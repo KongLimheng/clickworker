@@ -8,10 +8,12 @@ import { QUEUE_NAMES, closeRedis, createBullConnection, createCache, createRedis
 import { createServices } from './container.js';
 import { createCleanupTokensJob } from './jobs/cleanup-tokens.job.js';
 import { createExpireJobsJob } from './jobs/expire-jobs.job.js';
+import { createExpirePaymentsJob } from './jobs/expire-payments.job.js';
 import { createPublishResumesJob } from './jobs/publish-resumes.job.js';
 
 export const MAINTENANCE_JOB_NAMES = {
   EXPIRE_JOBS: 'expire-jobs',
+  EXPIRE_PAYMENTS: 'expire-payments',
   PUBLISH_RESUMES: 'publish-resumes',
   CLEANUP_TOKENS: 'cleanup-tokens',
 } as const;
@@ -34,6 +36,7 @@ async function main(): Promise<void> {
 
   const handlers: Record<string, (job: Job) => Promise<unknown>> = {
     [MAINTENANCE_JOB_NAMES.EXPIRE_JOBS]: createExpireJobsJob(services.jobs),
+    [MAINTENANCE_JOB_NAMES.EXPIRE_PAYMENTS]: createExpirePaymentsJob(services.purchases),
     [MAINTENANCE_JOB_NAMES.PUBLISH_RESUMES]: createPublishResumesJob(services.resumes),
     [MAINTENANCE_JOB_NAMES.CLEANUP_TOKENS]: createCleanupTokensJob(services.auth),
   };

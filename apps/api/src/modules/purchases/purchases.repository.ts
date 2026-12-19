@@ -1,10 +1,20 @@
-import type { DatabaseClient, Prisma, Purchase, PurchaseStatus, Resume, User } from '@repo/db';
+import type {
+  DatabaseClient,
+  Payment,
+  Prisma,
+  Purchase,
+  PurchaseStatus,
+  Resume,
+  ResumePrice,
+  User,
+} from '@repo/db';
 
 import type { Pagination } from '../../shared/pagination.js';
 
 export type PurchaseRecord = Purchase & {
   resume: Pick<Resume, 'headline'>;
   employer: Pick<User, 'companyName'>;
+  payment: Payment | null;
 };
 
 export interface PurchaseListFilters {
@@ -13,9 +23,16 @@ export interface PurchaseListFilters {
   ownerId?: string;
 }
 
+export interface ResumePriceUpsertInput {
+  resumeId: string;
+  ownerId: string;
+  priceCents: number;
+}
+
 const purchaseInclude = {
   resume: { select: { headline: true } },
   employer: { select: { companyName: true } },
+  payment: true,
 } satisfies Prisma.PurchaseInclude;
 
 export function createPurchasesRepository(db: DatabaseClient) {
@@ -102,14 +119,79 @@ export function createPurchasesRepository(db: DatabaseClient) {
 
     async update(
       id: string,
-      data: Prisma.PurchaseUpdateInput,
+      data: Prisma.PurchaseUncheckedUpdateInput,
       tx?: Prisma.TransactionClient,
     ): Promise<PurchaseRecord> {
       return (tx ?? db).purchase.update({ where: { id }, data, include: purchaseInclude });
     },
 
-    async delete(id: string): Promise<void> {
-      await db.purchase.delete({ where: { id } });
+    async delete(id: string, tx?: Prisma.TransactionClient): Promise<void> {
+      await (tx ?? db).purchase.delete({ where: { id } });
+    },
+
+    async findPaymentByRef(ref: string): Promise<Payment | null> {
+      return db.payment.findUnique({ where: { ref } });
+    },
+
+    async findPaymentByTxnId(txnId: string): Promise<Payment | null> {
+      return db.payment.findUnique({ where: { txnId } });
+    },
+
+    async createPayment(
+      data: Prisma.PaymentUncheckedCreateInput,
+      tx?: Prisma.TransactionClient,
+    ): Promise<Payment> {
+      return (tx ?? db).payment.create({ data });
+    },
+
+    async updatePayment(
+      id: string,
+      data: Prisma.PaymentUpdateInput,
+      tx?: Prisma.TransactionClient,
+    ): Promise<Payment> {
+      return (tx ?? db).payment.update({ where: { id }, data });
+    },
+
+    async deletePayment(id: string, tx?: Prisma.TransactionClient): Promise<void> {
+      await (tx ?? db).payment.delete({ where: { id } });
+    },
+
+    async findResumePrice(resumeId: string, tx?: Prisma.TransactionClient): Promise<ResumePrice | null> {
+      return (tx ?? db).resumePrice.findUnique({ where: { resumeId } });
+    },
+
+    async upsertResumePrice(
+      data: ResumePriceUpsertInput,
+      tx?: Prisma.TransactionClient,
+    ): Promise<ResumePrice> {
+      return (tx ?? db).resumePrice.upsert({
+        where: { resumeId: data.resumeId },
+        update: { ownerId: data.ownerId, priceCents: data.priceCents },
+        create: data,
+      });
+    },
+
+    async findExpiredPendingPayments(now: Date, tx?: Prisma.TransactionClient): Promise<Payment[]> {
+      return (tx ?? db).payment.findMany({
+        where: { status: 'PENDING', expiresAt: { lte: now } },
+      });
+    },
+
+    async markPaymentsExpired(ids: string[], tx: Prisma.TransactionClient): Promise<number> {
+      if (ids.length === 0) return 0;
+      const result = await tx.payment.updateMany({
+        where: { id: { in: ids }, status: 'PENDING' },
+        data: { status: 'EXPIRED' },
+      });
+      return result.count;
+    },
+
+    async closePendingPurchasesForPayments(ids: string[], tx: Prisma.TransactionClient): Promise<number> {
+      if (ids.length === 0) return 0;
+      const result = await tx.purchase.deleteMany({
+        where: { paymentId: { in: ids }, status: 'PENDING' },
+      });
+      return result.count;
     },
 
     async sumOwnerSalesCents(ownerId: string): Promise<number> {

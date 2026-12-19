@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { PurchaseStatusSchema } from '../common/enums.schema.js';
+import { PaymentStatusSchema, PurchaseStatusSchema } from '../common/enums.schema.js';
 import { IdSchema, IsoDateSchema, NullableIsoDateSchema } from '../common/ids.schema.js';
 import { PaginatedSchema, PaginationQuerySchema } from '../common/pagination.schema.js';
 export const PurchaseSchema = z.object({
@@ -16,6 +16,8 @@ export const PurchaseSchema = z.object({
   status: PurchaseStatusSchema,
   free: z.boolean(),
   paymentId: z.string().nullable(),
+  paymentStatus: PaymentStatusSchema.nullable(),
+  paymentExpiresAt: NullableIsoDateSchema,
   paymentRef: z.string().nullable(),
   txnId: z.string().nullable(),
   createdAt: IsoDateSchema,
@@ -27,6 +29,9 @@ export type PurchaseDto = z.infer<typeof PurchaseSchema>;
 
 export const PaymentInstructionsSchema = z.object({
   reference: z.string().nullable(),
+  paymentId: z.string().nullable(),
+  status: PaymentStatusSchema.nullable(),
+  expiresAt: NullableIsoDateSchema,
   amount: z.number(),
   currency: z.string(),
   checkoutUrl: z.string().nullable(),
