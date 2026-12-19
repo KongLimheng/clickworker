@@ -26,6 +26,7 @@
     "db:migrate": "npm run migrate:dev -w @repo/db",
     "db:deploy": "npm run migrate:deploy -w @repo/db",
     "db:seed": "npm run db:seed -w @repo/db",
+    "db:backfill:erd": "npm run backfill:erd -w @repo/db",
     "db:studio": "npm run db:studio -w @repo/db",
     "prepare": "husky"
   },

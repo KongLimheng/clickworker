@@ -86,6 +86,20 @@ enum PayoutStatus {
   REJECTED
 }
 
+enum PaymentStatus {
+  PENDING
+  PAID
+  EXPIRED
+  FAILED
+  REFUNDED
+}
+
+enum SelectionStatus {
+  SELECTED
+  HIRED
+  WITHDRAWN
+}
+
 enum FileKind {
   CV
   CERTIFICATE
@@ -169,6 +183,9 @@ model User {
   chatThreadsAsSeeker   ChatThread[]     @relation("ChatSeeker")
   chatThreadsAsEmployer ChatThread[]     @relation("ChatEmployer")
   chatMessages      ChatMessage[]
+  resumePrices      ResumePrice[]        @relation("ResumePriceOwner")
+  payments          Payment[]            @relation("PaymentEmployer")
+  selections        Selection[]          @relation("SelectionEmployer")
 
   @@index([role, status])
   @@index([companyName])
@@ -266,6 +283,8 @@ model Resume {
   atsCandidates AtsCandidate[]
   chatThreads ChatThread[]
   bookmarks   BookmarkedResume[]
+  price       ResumePrice?
+  selections  Selection[]
 
   @@index([published, approval, category])
   @@index([status, scheduledAt])
@@ -482,6 +501,7 @@ model Purchase {
   free              Boolean        @default(false)
   activeKey         String?        @unique
   idempotencyKey    String?        @unique
+  paymentId         String?        @unique @map("payment_id")
   paymentRef        String?
   txnId             String?
   verifiedById      String?
@@ -494,10 +514,65 @@ model Purchase {
   employer   User   @relation("PurchaseEmployer", fields: [employerId], references: [id], onDelete: Cascade)
   owner      User   @relation("PurchaseOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   verifiedBy User?  @relation("PurchaseVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  payment    Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
 
   @@index([employerId, status])
   @@index([ownerId, status])
   @@index([resumeId])
+}
+
+model ResumePrice {
+  resumeId   String   @id @map("resume_id")
+  ownerId    String   @map("owner_id")
+  priceCents Int      @map("price_cents")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  resume   Resume    @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  owner    User      @relation("ResumePriceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([ownerId])
+  @@map("srv_resume_prices")
+}
+
+model Payment {
+  id          String        @id @default(uuid())
+  ref         String        @unique
+  employerId  String        @map("employer_id")
+  resumeId    String        @map("resume_id")
+  amountCents Int           @map("amount_cents")
+  status      PaymentStatus @default(PENDING)
+  txnId       String?       @unique @map("txn_id")
+  expiresAt   DateTime      @map("expires_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  employer    User        @relation("PaymentEmployer", fields: [employerId], references: [id], onDelete: Cascade)
+  resumePrice ResumePrice @relation(fields: [resumeId], references: [resumeId], onDelete: Cascade)
+  purchase    Purchase?
+
+  @@index([employerId, status])
+  @@index([status, expiresAt])
+  @@index([resumeId])
+  @@map("srv_payments")
+}
+
+model Selection {
+  id         String          @id @default(uuid())
+  resumeId   String          @map("resume_id")
+  employerId String          @map("employer_id")
+  status     SelectionStatus @default(SELECTED)
+  createdAt  DateTime        @default(now()) @map("created_at")
+  updatedAt  DateTime        @updatedAt @map("updated_at")
+
+  resume   Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  employer User   @relation("SelectionEmployer", fields: [employerId], references: [id], onDelete: Cascade)
+
+  @@unique([employerId, resumeId])
+  @@index([resumeId])
+  @@index([employerId, status])
+  @@map("selections")
 }
 
 model PayoutRequest {
