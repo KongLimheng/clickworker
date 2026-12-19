@@ -15,6 +15,12 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      # Prisma config requires DATABASE_URL even for `prisma generate`; CI has no .env.
+      # Integration tests override this with the Testcontainers URL in their global setup.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/clickworker
+      # Turbo strict env mode would otherwise strip DATABASE_URL from @repo/db#build.
+      TURBO_ENV_MODE: loose
     steps:
       # Checkout and install with the committed package-lock.json.
       - uses: actions/checkout@v4
