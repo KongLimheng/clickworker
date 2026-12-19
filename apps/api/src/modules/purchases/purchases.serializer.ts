@@ -19,6 +19,7 @@ export function serializePurchase(purchase: PurchaseRecord): PurchaseDto {
     platformShare: purchase.platformShareCents / 100,
     status: purchase.status,
     free: purchase.free || purchase.status === 'FREE',
+    paymentId: purchase.paymentId,
     paymentRef: purchase.paymentRef,
     txnId: purchase.txnId,
     createdAt: purchase.createdAt.toISOString(),

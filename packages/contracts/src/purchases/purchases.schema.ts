@@ -15,6 +15,7 @@ export const PurchaseSchema = z.object({
   platformShare: z.number(),
   status: PurchaseStatusSchema,
   free: z.boolean(),
+  paymentId: z.string().nullable(),
   paymentRef: z.string().nullable(),
   txnId: z.string().nullable(),
   createdAt: IsoDateSchema,

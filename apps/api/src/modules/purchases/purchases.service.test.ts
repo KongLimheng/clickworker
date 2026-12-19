@@ -24,6 +24,7 @@ function purchaseRecord(overrides: Partial<PurchaseRecord> = {}): PurchaseRecord
       platformShareCents: 360,
       status: 'PENDING',
       free: false,
+      paymentId: null,
       paymentRef: 'CW-RESUME-EMPL',
       txnId: null,
       activeKey: 'pending:employer-1:resume-1',

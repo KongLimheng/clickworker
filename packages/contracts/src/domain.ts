@@ -49,6 +49,12 @@ export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number];
 export const PAYOUT_STATUSES = ['PENDING', 'APPROVED', 'PAID', 'REJECTED'] as const;
 export type PayoutStatus = (typeof PAYOUT_STATUSES)[number];
 
+export const PAYMENT_STATUSES = ['PENDING', 'PAID', 'EXPIRED', 'FAILED', 'REFUNDED'] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+export const SELECTION_STATUSES = ['SELECTED', 'HIRED', 'WITHDRAWN'] as const;
+export type SelectionStatus = (typeof SELECTION_STATUSES)[number];
+
 export const FILE_KINDS = ['CV', 'CERTIFICATE', 'PORTFOLIO', 'IMAGE', 'OTHER'] as const;
 export type FileKind = (typeof FILE_KINDS)[number];
 

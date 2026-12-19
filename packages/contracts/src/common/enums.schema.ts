@@ -9,11 +9,13 @@ import {
   FILE_VISIBILITIES,
   JOB_STATUSES,
   JOB_TYPES,
+  PAYMENT_STATUSES,
   PAYOUT_STATUSES,
   PIPELINE_STAGES,
   PURCHASE_STATUSES,
   RESUME_STATUSES,
   SALARY_PERIODS,
+  SELECTION_STATUSES,
   USER_ROLES,
   USER_STATUSES,
   WORK_TYPES,
@@ -41,6 +43,10 @@ export const PipelineStageSchema = z.enum(PIPELINE_STAGES);
 export const PurchaseStatusSchema = z.enum(PURCHASE_STATUSES);
 
 export const PayoutStatusSchema = z.enum(PAYOUT_STATUSES);
+
+export const PaymentStatusSchema = z.enum(PAYMENT_STATUSES);
+
+export const SelectionStatusSchema = z.enum(SELECTION_STATUSES);
 
 export const FileKindSchema = z.enum(FILE_KINDS);
 
