@@ -37,25 +37,40 @@
     // ---- Pipeline permissions ----
     // Job Seekers / Freelancers: view-only, and only their own resume / applications.
     // Employers: can advance stages (their own selections, plus unassigned demo entries).
-    // Guests: view-only.
+    // Guests and other non-employers: no candidate cards; render a sign-in prompt.
     function isOwnCandidate(c) {
       if (!isSeeker()) return false;
       const myResumeIds = resumes.filter(r => r.ownerId === currentUser.id).map(r => r.id);
       return (c.resumeId && myResumeIds.includes(c.resumeId)) || c.ownerId === currentUser.id ||
         (c.appId && myApplications.some(a => a.id === c.appId));
     }
-    const visiblePipeline = () => isSeeker() ? atsCandidates.filter(isOwnCandidate) : atsCandidates;
+    const visiblePipeline = () => isSeeker() ? atsCandidates.filter(isOwnCandidate) : isEmployer() ? atsCandidates : [];
     const canAdvanceCandidate = c => isEmployer() && (!c.employerId || c.employerId === currentUser.id);
 
     function renderAtsPipeline() {
       const grid = document.getElementById('ats-pipeline-grid');
       if (!grid) return;
-      const visible = visiblePipeline();
       const hint = document.getElementById('ats-hint');
+
+      // Only signed-in employers and seekers (their own applications) may see the pipeline.
+      if (!isSeeker() && !isEmployer()) {
+        const guest = !currentUser;
+        if (hint) hint.innerHTML = guest
+          ? '<i class="fa-solid fa-lock"></i> Sign in as an employer to view the hiring pipeline.'
+          : '<i class="fa-solid fa-lock"></i> Only Employer HR accounts can view the hiring pipeline.';
+        grid.innerHTML = `<div class="col-span-full p-8 sm:p-10 text-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-white border border-slate-200 text-cwBlue flex items-center justify-center mx-auto text-lg"><i class="fa-solid fa-lock"></i></div>
+            <h4 class="font-display font-extrabold text-lg text-cwNavy">${guest ? 'Sign in as an employer to view the hiring pipeline' : 'Only Employer HR accounts can view the hiring pipeline'}</h4>
+            <p class="text-sm text-slate-500 max-w-lg mx-auto">${guest ? 'Candidate stages and applicant details are private to Employer HR accounts. Sign in with your employer account to review and advance candidates.' : 'Candidate stages and applicant details are private to Employer HR accounts. Log in with an employer account to manage the hiring pipeline.'}</p>
+            ${guest ? '<button type="button" onclick="openAuthModal(\'login\', \'employer\')" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cwBlue hover:bg-cwBlueDark text-white text-sm font-bold transition"><i class="fa-solid fa-right-to-bracket"></i> Employer Sign In</button>' : ''}
+          </div>`;
+        return;
+      }
+
+      const visible = visiblePipeline();
       if (hint) hint.innerHTML = isSeeker()
         ? '<i class="fa-solid fa-eye"></i> View only. You can see the stage of your own resume. Employers update the stage.'
-        : isEmployer() ? 'Click the arrow button on any candidate card to advance their stage'
-        : 'View only. Log in as an employer to manage candidates.';
+        : 'Click the arrow button on any candidate card to advance their stage';
 
       grid.innerHTML = atsStages.map((stage, stageIdx) => {
         const candidatesInStage = visible.filter(c => c.stage === stage);
