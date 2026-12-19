@@ -146,6 +146,124 @@
     }
     const isEmailStr = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
+    // ---- Auth modal language tabs + registration password UX ----
+    function authText(key, fallback) {
+      const table = (typeof translations !== 'undefined' && translations[currentLang]) || null;
+      return (table && table[key]) || fallback;
+    }
+
+    function authChooseCopy() {
+      return [authText('auth_title_welcome', 'Welcome to Clickworker'), authText('auth_sub_welcome', 'Sign in or create an account to continue')];
+    }
+
+    function renderAuthScreenCopy() {
+      const name = authScreen || 'choose';
+      const copy = {
+        choose: authChooseCopy(),
+        password: [authText('auth_title_login', 'Log in'), authText('auth_sub_login', 'Welcome back to Clickworker')],
+        qr: [authText('auth_title_qr', 'Log in with QR code'), authText('auth_sub_qr', 'QR login is coming soon')],
+        forgot1: [authText('auth_title_forgot1', 'Forgot your password?'), authText('auth_sub_forgot1', 'Password reset is not available yet')],
+        forgot2: [authText('auth_title_forgot2', 'Reset your password'), authText('auth_sub_forgot2', 'Password reset is not available yet')],
+        register: [authText('auth_title_register', 'Create your account'), authText('auth_sub_register', 'Join as a Job Seeker or Employer')]
+      }[name] || authChooseCopy();
+      const titleEl = document.getElementById('auth-title');
+      const subEl = document.getElementById('auth-sub');
+      if (titleEl) titleEl.textContent = copy[0];
+      if (subEl) subEl.textContent = copy[1];
+      const switchEl = document.getElementById('auth-switch-line');
+      if (!switchEl) return;
+      if (name === 'register') {
+        switchEl.innerHTML = `${authText('auth_switch_already', 'Already have an account?')} <button type="button" onclick="showAuthScreen('choose')" class="font-bold text-cwNavy hover:underline">${authText('auth_switch_login_btn', 'Log in')}</button>`;
+      } else if (name === 'choose' || name === 'password') {
+        switchEl.innerHTML = `${authText('auth_switch_new', "Don't have an account?")} <button type="button" onclick="showAuthScreen('register')" class="font-bold text-cwNavy hover:underline">${authText('auth_switch_signup_btn', 'Sign up')}</button>`;
+      } else {
+        switchEl.innerHTML = '';
+      }
+    }
+
+    function syncAuthLanguage() {
+      ['en', 'kh'].forEach(l => {
+        const b = document.getElementById('auth-lang-' + l);
+        if (!b) return;
+        const on = currentLang === l;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      renderAuthScreenCopy();
+      ['seeker', 'emp'].forEach(p => {
+        const pw = document.getElementById('reg-' + p + '-password');
+        const bar = document.getElementById('reg-' + p + '-pwbar');
+        const txt = document.getElementById('reg-' + p + '-pwtxt');
+        if (pw && bar && txt) regPwMeter(pw, 'reg-' + p + '-pwbar', 'reg-' + p + '-pwtxt');
+        regPwMatch(p);
+      });
+      try {
+        const freeEl = document.getElementById('reg-emp-free-n');
+        if (freeEl && typeof FREE_EMPLOYER_RESUMES !== 'undefined' && Number.isFinite(+FREE_EMPLOYER_RESUMES)) {
+          freeEl.textContent = String(+FREE_EMPLOYER_RESUMES);
+        }
+      } catch (err) { /* keep the rendered contract default */ }
+      const loginLabel = document.getElementById('login-id-label');
+      if (loginLabel) loginLabel.textContent = loginTab === 'phone' ? authText('auth_phone_number', 'Phone number') : authText('auth_email', 'Email address');
+      document.querySelectorAll('#auth-modal .pw-eye').forEach(btn => btn.setAttribute('aria-label', authText('auth_show_hide_password', 'Show or hide password')));
+    }
+
+    function setAuthLang(lang) {
+      if (lang !== 'en' && lang !== 'kh') return;
+      if (currentLang !== lang) toggleLanguage();
+      else syncAuthLanguage();
+    }
+
+    function toggleRegPw(id, btn) {
+      const input = document.getElementById(id);
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      const icon = btn && btn.firstElementChild;
+      if (icon) icon.className = show ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
+      if (btn) btn.setAttribute('aria-label', authText('auth_show_hide_password', 'Show or hide password'));
+    }
+
+    function regPwMeter(inp, barId, txtId) {
+      const v = inp.value;
+      let sc = 0;
+      if (v.length >= 4) sc++;
+      if (v.length >= 8) sc++;
+      if (/[A-Za-z]/.test(v) && /\d/.test(v)) sc++;
+      if (/[^A-Za-z0-9]/.test(v) || v.length >= 12) sc++;
+      const labels = [
+        ['0%', '#e2e8f0', ''],
+        ['25%', '#E60000', authText('auth_strength_weak', 'Weak')],
+        ['50%', '#f59e0b', authText('auth_strength_fair', 'Fair')],
+        ['75%', '#0066CC', authText('auth_strength_good', 'Good')],
+        ['100%', '#059669', authText('auth_strength_strong', 'Strong')]
+      ];
+      const L = labels[v ? sc : 0];
+      const bar = document.getElementById(barId), txt = document.getElementById(txtId);
+      if (bar) { bar.style.width = L[0]; bar.style.background = L[1]; }
+      if (txt) txt.textContent = L[2];
+    }
+
+    function regPwMatch(prefix) {
+      const a = document.getElementById('reg-' + prefix + '-password');
+      const b = document.getElementById('reg-' + prefix + '-password2');
+      const m = document.getElementById('reg-' + prefix + '-pwmatch');
+      if (!a || !b || !m) return;
+      if (!b.value) { m.textContent = ''; m.style.color = ''; return; }
+      const ok = a.value === b.value;
+      m.textContent = ok ? authText('auth_password_match', 'Passwords match') : authText('auth_password_mismatch', 'Passwords do not match');
+      m.style.color = ok ? '#059669' : '#E60000';
+    }
+
+    function openAuthLegal(event, key) {
+      if (event) { event.preventDefault(); event.stopPropagation(); }
+      const safe = ['privacy', 'conduct', 'service'].includes(key) ? key : 'service';
+      if (typeof window.openLegal === 'function') { try { return window.openLegal(safe); } catch (err) { /* fall through */ } }
+      try { window.dispatchEvent(new CustomEvent('cw:open-legal', { detail: safe })); } catch (err) { /* older browser */ }
+      try { if (location.hash !== '#legal-' + safe) location.hash = '#legal-' + safe; } catch (err) { /* ignore */ }
+      return false;
+    }
+
     const AUTH_SLIDES = [
       { tab: 'JOBS', title: 'Find your next job', text: 'Browse openings from trusted employers across Cambodia and apply online in minutes.', icon: 'fa-briefcase', grad: 'linear-gradient(135deg,#0b1f3a,#0066cc)' },
       { tab: 'TALENT', title: 'Get discovered by employers', text: 'Publish your resume on the Talent Board and let HR teams come to you.', icon: 'fa-id-card', grad: 'linear-gradient(135deg,#1e1b4b,#7c3aed)' },
@@ -177,6 +295,7 @@
       document.getElementById('auth-error-msg').classList.add('hidden');
       showAuthScreen(mode === 'register' ? 'register' : 'choose');
       selectAuthRole(defaultRole);
+      syncAuthLanguage();
       const modal = document.getElementById('auth-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -197,24 +316,12 @@
     }
 
     function showAuthScreen(name) {
-      if (name === 'qr') { showAuthError('QR login is not available yet. Log in with your email or phone and password.'); return; }
+      if (name === 'qr') { showAuthError(authText('auth_qr_unavailable', 'QR login is not available yet. Log in with your email or phone and password.')); return; }
       authScreen = name;
       authMode = name === 'register' ? 'register' : 'login';
       document.getElementById('auth-error-msg').classList.add('hidden');
       document.querySelectorAll('#auth-modal .auth-screen').forEach(el => el.classList.toggle('hidden', el.dataset.screen !== name));
-      const titles = {
-        choose: ['Welcome to Clickworker', 'សូមស្វាគមន៍មកកាន់ Clickworker'],
-        password: ['Log in', 'ចូលគណនី'],
-        qr: ['Log in with QR code', 'ចូលគណនីដោយស្កេន QR'],
-        forgot1: ['Forgot your password?', 'ភ្លេចពាក្យសម្ងាត់?'],
-        forgot2: ['Reset your password', 'កំណត់ពាក្យសម្ងាត់ថ្មី'],
-        register: ['Create your account', 'បង្កើតគណនី']
-      }[name];
-      document.getElementById('auth-title').textContent = titles[0];
-      document.getElementById('auth-sub').textContent = titles[1];
-      document.getElementById('auth-switch-line').innerHTML = name === 'register'
-        ? 'Already have an account? <button type="button" onclick="showAuthScreen(\'choose\')" class="font-bold text-cwNavy hover:underline">Log in</button>'
-        : 'Don\'t have an account? <button type="button" onclick="showAuthScreen(\'register\')" class="font-bold text-cwNavy hover:underline">Sign up</button>';
+      renderAuthScreenCopy();
       if (name === 'password') setLoginTab(loginTab);
       if (name === 'register') updateAuthFieldVisibility();
     }
@@ -225,7 +332,7 @@
       const on = 'py-2 rounded-lg text-xs font-bold bg-white text-cwNavy shadow-2xs', off = 'py-2 rounded-lg text-xs font-bold text-slate-500 hover:text-cwNavy';
       document.getElementById('ltab-phone').className = tab === 'phone' ? on : off;
       document.getElementById('ltab-email').className = tab === 'email' ? on : off;
-      document.getElementById('login-id-label').textContent = tab === 'phone' ? 'Phone number' : 'Email address';
+      document.getElementById('login-id-label').textContent = tab === 'phone' ? authText('auth_phone_number', 'Phone number') : authText('auth_email', 'Email address');
       document.getElementById('login-id-prefix').classList.toggle('hidden', tab !== 'phone');
       const idEl = document.getElementById('login-id');
       idEl.type = tab === 'phone' ? 'tel' : 'email';
@@ -254,6 +361,9 @@
         seekerCard.className = 'p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition';
       }
 
+      const dS = document.getElementById('role-desc-seeker'), dE = document.getElementById('role-desc-employer');
+      if (dS) dS.classList.toggle('hidden', role !== 'seeker');
+      if (dE) dE.classList.toggle('hidden', role === 'seeker');
       updateAuthFieldVisibility();
     }
 
@@ -330,14 +440,14 @@
 
     // Password reset and QR login have no API endpoints yet; keep the UI honest.
     function showPasswordResetUnavailable() {
-      showAuthError('Password reset is not available yet. Please contact an administrator for help.');
+      showAuthError(authText('auth_forgot_unavailable', 'Password reset is not available yet. Please contact an administrator for help.'));
     }
     function startForgot() { showPasswordResetUnavailable(); }
     function sendResetCode(e) { e.preventDefault(); showPasswordResetUnavailable(); }
     function submitReset(e) { e.preventDefault(); showPasswordResetUnavailable(); }
 
     function showQrUnavailable() {
-      showAuthError('QR login is not available yet. Log in with your email or phone and password.');
+      showAuthError(authText('auth_qr_unavailable', 'QR login is not available yet. Log in with your email or phone and password.'));
     }
     function startQr() { showQrUnavailable(); }
     function simulateQrScan() { showQrUnavailable(); }
@@ -366,7 +476,11 @@
         const name = v('reg-seeker-name'), phone = v('reg-seeker-phone'), skill = v('reg-seeker-skill');
         const preference = document.getElementById('reg-seeker-pref').value;
         const email = v('reg-seeker-email'), password = document.getElementById('reg-seeker-password').value;
+        const password2 = document.getElementById('reg-seeker-password2').value;
         if (!name || !skill || !validPassword(password)) { showAuthError('Enter your name, primary skill and a password of at least 8 characters with a letter and a number.'); return; }
+        if (!password2 || password !== password2) { showAuthError('Passwords do not match. Please re-enter your password.'); document.getElementById('reg-seeker-password2').focus(); return; }
+        const agree = document.getElementById('reg-agree');
+        if (!agree || !agree.checked) { showAuthError('Please agree to the Service Agreement, Privacy Policy and Code of Conduct.'); if (agree) agree.focus(); return; }
         const bad = checkContact(email, phone); if (bad) { showAuthError(bad); return; }
         const button = e.submitter;
         setAuthBusy(button, true);
@@ -394,7 +508,11 @@
         const company = v('reg-emp-company'), contactName = v('reg-emp-contact'), phone = v('reg-emp-phone'), sector = v('reg-emp-sector');
         const companySize = document.getElementById('reg-emp-size').value;
         const email = v('reg-emp-email'), password = document.getElementById('reg-emp-password').value;
+        const password2 = document.getElementById('reg-emp-password2').value;
         if (!company || !contactName || !sector || !validPassword(password)) { showAuthError('Enter the company, contact person, sector and a password of at least 8 characters with a letter and a number.'); return; }
+        if (!password2 || password !== password2) { showAuthError('Passwords do not match. Please re-enter your password.'); document.getElementById('reg-emp-password2').focus(); return; }
+        const agree = document.getElementById('reg-agree');
+        if (!agree || !agree.checked) { showAuthError('Please agree to the Service Agreement, Privacy Policy and Code of Conduct.'); if (agree) agree.focus(); return; }
         const bad = checkContact(email, phone); if (bad) { showAuthError(bad); return; }
         const button = e.submitter;
         setAuthBusy(button, true);

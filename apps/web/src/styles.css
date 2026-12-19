@@ -1631,3 +1631,45 @@ h4,
     scroll-behavior: auto;
   }
 }
+
+/* Auth modal language tabs */
+.auth-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+.auth-lang-ic {
+  font-size: 12px;
+  color: #64748b;
+  padding: 0 4px 0 8px;
+}
+.auth-lang button {
+  padding: 7px 12px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #64748b;
+  line-height: 1 !important;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.auth-lang button:hover {
+  color: #0f172a;
+}
+.auth-lang button.on {
+  background: #0066cc;
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 102, 204, 0.35);
+}
+#auth-modal .reg-pw-match {
+  min-height: 1rem;
+}
+#auth-modal #reg-agree a {
+  cursor: pointer;
+}

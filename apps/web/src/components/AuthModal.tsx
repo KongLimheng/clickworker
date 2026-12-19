@@ -1,3 +1,5 @@
+import { FREE_EMPLOYER_RESUMES } from '@repo/contracts';
+
 import { inline } from '../legacy/inline';
 
 export default function AuthModal() {
@@ -21,14 +23,37 @@ export default function AuthModal() {
         <div className="flex flex-col p-5 sm:p-8 max-h-[92vh] overflow-y-auto">
           <div className="flex items-center justify-between gap-3 text-xs sm:text-sm text-slate-500">
             <span id="auth-switch-line" />
-            <button
-              type="button"
-              onClick={inline('closeAuthModal()')}
-              aria-label="Close"
-              className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 shrink-0"
-            >
-              <i className="fa-solid fa-xmark" />
-            </button>
+            <div id="auth-lang-home" className="flex items-center gap-2 shrink-0">
+              <div id="auth-lang" role="group" aria-label="Language" className="auth-lang">
+                <i className="fa-solid fa-globe auth-lang-ic" aria-hidden="true" />
+                <button
+                  type="button"
+                  id="auth-lang-en"
+                  data-l="en"
+                  aria-pressed="true"
+                  onClick={inline("setAuthLang('en')")}
+                >
+                  English
+                </button>
+                <button
+                  type="button"
+                  id="auth-lang-kh"
+                  data-l="kh"
+                  aria-pressed="false"
+                  onClick={inline("setAuthLang('kh')")}
+                >
+                  ខ្មែរ
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={inline('closeAuthModal()')}
+                aria-label="Close"
+                className="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 shrink-0"
+              >
+                <i className="fa-solid fa-xmark" />
+              </button>
+            </div>
           </div>
           <div className="w-full max-w-sm mx-auto flex-1 flex flex-col justify-center py-6">
             <div className="text-center mb-6">
@@ -50,6 +75,7 @@ export default function AuthModal() {
             <div
               id="auth-error-msg"
               className="hidden mb-4 p-3 rounded-xl bg-cwRedLight border border-red-200 text-cwRedDark text-xs font-bold"
+              role="alert"
             />
             <div className="auth-screen space-y-3" data-screen="choose">
               <button
@@ -58,7 +84,7 @@ export default function AuthModal() {
                 className="w-full flex items-center justify-center gap-3 py-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800 transition"
               >
                 <i className="fa-solid fa-mobile-screen-button text-slate-700" />
-                {' Continue with phone number'}
+                <span data-i18n="auth_continue_phone">Continue with phone number</span>
               </button>
               <button
                 type="button"
@@ -66,7 +92,7 @@ export default function AuthModal() {
                 className="w-full flex items-center justify-center gap-3 py-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800 transition"
               >
                 <i className="fa-regular fa-envelope text-slate-700" />
-                {' Continue with email'}
+                <span data-i18n="auth_continue_email">Continue with email</span>
               </button>
               <button
                 type="button"
@@ -74,12 +100,12 @@ export default function AuthModal() {
                 className="w-full flex items-center justify-center gap-3 py-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800 transition"
               >
                 <i className="fa-solid fa-qrcode text-slate-700" />
-                {' Log in with QR code'}
+                <span data-i18n="auth_login_qr">Log in with QR code</span>
               </button>
               <div className="pt-5">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 text-center mb-2">
                   <i className="fa-solid fa-bolt text-cwRed" />
-                  {' Demo access'}
+                  <span data-i18n="auth_demo_access">Demo access</span>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <button
@@ -87,21 +113,21 @@ export default function AuthModal() {
                     onClick={inline("demoLogin('seeker')")}
                     className="py-2 rounded-lg bg-cwBlueLight text-cwBlue text-[11px] font-bold hover:bg-blue-100"
                   >
-                    Job Seeker
+                    <span data-i18n="auth_role_seeker">Job Seeker</span>
                   </button>
                   <button
                     type="button"
                     onClick={inline("demoLogin('employer')")}
                     className="py-2 rounded-lg bg-cwRedLight text-cwRed text-[11px] font-bold hover:bg-red-100"
                   >
-                    Employer HR
+                    <span data-i18n="auth_role_employer">Employer HR</span>
                   </button>
                   <button
                     type="button"
                     onClick={inline("demoLogin('admin')")}
                     className="py-2 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold hover:bg-slate-200"
                   >
-                    Admin
+                    <span data-i18n="auth_role_admin">Admin</span>
                   </button>
                 </div>
               </div>
@@ -117,7 +143,7 @@ export default function AuthModal() {
                 className="text-xs font-bold text-slate-500 hover:text-cwNavy"
               >
                 <i className="fa-solid fa-arrow-left" />
-                {' Back'}
+                <span data-i18n="auth_back">Back</span>
               </button>
               <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100">
                 <button
@@ -126,7 +152,7 @@ export default function AuthModal() {
                   onClick={inline("setLoginTab('phone')")}
                   className="py-2 rounded-lg text-xs font-bold"
                 >
-                  Phone number
+                  <span data-i18n="auth_phone_number">Phone number</span>
                 </button>
                 <button
                   type="button"
@@ -134,12 +160,12 @@ export default function AuthModal() {
                   onClick={inline("setLoginTab('email')")}
                   className="py-2 rounded-lg text-xs font-bold"
                 >
-                  Email
+                  <span data-i18n="auth_email">Email</span>
                 </button>
               </div>
               <div>
                 <label id="login-id-label" className="block text-xs font-bold text-slate-700 mb-1">
-                  Phone number
+                  <span data-i18n="auth_phone_number">Phone number</span>
                 </label>
                 <div className="flex gap-2">
                   <span
@@ -158,13 +184,15 @@ export default function AuthModal() {
               </div>
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-bold text-slate-700">Password</label>
+                  <label className="block text-xs font-bold text-slate-700" htmlFor="login-password">
+                    <span data-i18n="auth_password">Password</span>
+                  </label>
                   <button
                     type="button"
                     onClick={inline('startForgot()')}
                     className="text-xs font-bold text-cwBlue hover:underline"
                   >
-                    Forgot password?
+                    <span data-i18n="auth_forgot_password">Forgot password?</span>
                   </button>
                 </div>
                 <div className="relative">
@@ -173,13 +201,14 @@ export default function AuthModal() {
                     id="login-password"
                     autoComplete="current-password"
                     placeholder="Enter your password"
+                    data-i18n-placeholder="auth_password_placeholder"
                     className="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cwBlue pr-11"
                   />
                   <button
                     type="button"
                     onClick={inline('toggleLoginPw()')}
                     aria-label="Show or hide password"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="pw-eye absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                   >
                     <i id="login-pw-eye" className="fa-regular fa-eye" />
                   </button>
@@ -189,7 +218,7 @@ export default function AuthModal() {
                 type="submit"
                 className="w-full py-3.5 rounded-xl bg-cwBlue hover:bg-cwBlueDark text-white text-sm font-bold transition"
               >
-                Log in
+                <span data-i18n="auth_login">Log in</span>
               </button>
               <button
                 type="button"
@@ -197,7 +226,7 @@ export default function AuthModal() {
                 className="w-full text-xs font-bold text-slate-500 hover:text-cwNavy"
               >
                 <i className="fa-solid fa-qrcode" />
-                {' Log in with QR code instead'}
+                <span data-i18n="auth_login_qr_instead">Log in with QR code instead</span>
               </button>
             </form>
             <div className="auth-screen hidden space-y-4 text-center" data-screen="qr">
@@ -334,7 +363,7 @@ export default function AuthModal() {
             <div className="auth-screen hidden space-y-5" data-screen="register">
               <div>
                 <label className="block text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-2">
-                  {' Select Account Role '}
+                  <span data-i18n="auth_select_role">Select Account Role</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
@@ -344,15 +373,16 @@ export default function AuthModal() {
                     className="p-3.5 rounded-2xl border-2 border-cwBlue bg-cwBlueLight/40 text-left transition"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-cwBlue">Job Seeker</span>
-                      <i className="fa-solid fa-user-tie text-cwBlue" />
+                      <span className="text-xs font-extrabold text-cwBlue" data-i18n="auth_role_seeker">
+                        Job Seeker
+                      </span>
+                      <i className="fa-solid fa-user-tie text-cwBlue" aria-hidden="true" />
                     </div>
-                    <div className="font-display font-bold text-sm text-cwNavy mt-0.5">
-                      {'Referral & Freelancer'}
-                    </div>
-                    <div className="text-[11px] text-slate-600 mt-0.5">អ្នកណែនាំ និងអ្នកធ្វើការឯករាជ្យ</div>
-                    <div className="text-[11px] text-cwBlue font-semibold mt-1.5">
-                      Create multiple resumes and publish them for companies to find.
+                    <div
+                      className="font-display font-bold text-sm text-cwNavy mt-0.5"
+                      data-i18n="auth_role_seeker_sub"
+                    >
+                      Referral &amp; Freelancer
                     </div>
                   </button>
                   <button
@@ -362,24 +392,46 @@ export default function AuthModal() {
                     className="p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-cwRed">Employer HR</span>
-                      <i className="fa-solid fa-building-user text-cwRed" />
+                      <span className="text-xs font-extrabold text-cwRed" data-i18n="auth_role_employer">
+                        Employer HR
+                      </span>
+                      <i className="fa-solid fa-building-user text-cwRed" aria-hidden="true" />
                     </div>
-                    <div className="font-display font-bold text-sm text-cwNavy mt-0.5">
-                      {'Employers & HR Teams'}
-                    </div>
-                    <div className="text-[11px] text-slate-600 mt-0.5">ក្រុមហ៊ុន ឬអង្គភាពដៃគូ</div>
-                    <div className="text-[11px] text-cwRed font-semibold mt-1.5">
-                      Browse published resumes and select candidates to hire.
+                    <div
+                      className="font-display font-bold text-sm text-cwNavy mt-0.5"
+                      data-i18n="auth_role_employer_sub"
+                    >
+                      Employers &amp; HR Teams
                     </div>
                   </button>
+                </div>
+                <div
+                  id="role-desc-seeker"
+                  className="mt-3 rounded-2xl border-l-4 border-cwBlue bg-cwBlueLight/50 px-4 py-3"
+                >
+                  <div className="text-xs text-slate-600" data-i18n="auth_role_desc_seeker">
+                    Create multiple resumes and publish them for companies to find.
+                  </div>
+                </div>
+                <div
+                  id="role-desc-employer"
+                  className="hidden mt-3 rounded-2xl border-l-4 border-cwRed bg-cwRedLight/50 px-4 py-3"
+                >
+                  <div className="text-xs text-slate-600" data-i18n="auth_role_desc_employer">
+                    Browse published resumes and select candidates to hire.
+                  </div>
                 </div>
               </div>
               <form id="auth-form" onSubmit={inline('handleAuthSubmit(event)')} className="space-y-4">
                 <div id="register-seeker-fields" className="hidden space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+                      <label
+                        htmlFor="reg-seeker-name"
+                        className="block text-xs font-bold text-slate-700 mb-1"
+                      >
+                        <span data-i18n="auth_full_name">Full Name *</span>
+                      </label>
                       <input
                         type="text"
                         id="reg-seeker-name"
@@ -388,7 +440,12 @@ export default function AuthModal() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Phone number</label>
+                      <label
+                        htmlFor="reg-seeker-phone"
+                        className="block text-xs font-bold text-slate-700 mb-1"
+                      >
+                        <span data-i18n="auth_phone_optional">Phone number</span>
+                      </label>
                       <input
                         type="text"
                         id="reg-seeker-phone"
@@ -399,8 +456,11 @@ export default function AuthModal() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Primary Skill / Role Category *
+                      <label
+                        htmlFor="reg-seeker-skill"
+                        className="block text-xs font-bold text-slate-700 mb-1"
+                      >
+                        <span data-i18n="auth_skill">Primary Skill / Role Category *</span>
                       </label>
                       <input
                         type="text"
@@ -410,7 +470,12 @@ export default function AuthModal() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Work Preference *</label>
+                      <label
+                        htmlFor="reg-seeker-pref"
+                        className="block text-xs font-bold text-slate-700 mb-1"
+                      >
+                        <span data-i18n="auth_pref">Work Preference *</span>
+                      </label>
                       <select
                         id="reg-seeker-pref"
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cwBlue"
@@ -421,32 +486,123 @@ export default function AuthModal() {
                       </select>
                     </div>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="reg-seeker-email" className="block text-xs font-bold text-slate-700 mb-1">
+                      <span data-i18n="auth_email_optional">Email address</span>
+                    </label>
+                    <input
+                      type="email"
+                      id="reg-seeker-email"
+                      placeholder="sokha@example.com"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cwBlue"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Email address</label>
-                      <input
-                        type="email"
-                        id="reg-seeker-email"
-                        placeholder="sokha@example.com"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cwBlue"
-                      />
+                      <label
+                        htmlFor="reg-seeker-password"
+                        className="block text-xs font-bold text-slate-700 mb-1"
+                      >
+                        <span data-i18n="auth_password">Password *</span>
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="password"
+                          id="reg-seeker-password"
+                          autoComplete="new-password"
+                          placeholder="Create a password"
+                          data-i18n-placeholder="auth_create_password"
+                          onInput={inline(
+                            "regPwMeter(this,'reg-seeker-pwbar','reg-seeker-pwtxt');regPwMatch('seeker')",
+                          )}
+                          aria-describedby="reg-seeker-pwtxt reg-seeker-pwmatch"
+                          className="w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cwBlue"
+                        />
+                        <button
+                          type="button"
+                          onClick={inline("toggleRegPw('reg-seeker-password', this)")}
+                          aria-label="Show or hide password"
+                          className="pw-eye absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        >
+                          <i className="fa-regular fa-eye" />
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <div className="flex-1 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                          <div
+                            id="reg-seeker-pwbar"
+                            className="h-full rounded-full transition-all"
+                            style={{ width: '0%' }}
+                          />
+                        </div>
+                        <span
+                          id="reg-seeker-pwtxt"
+                          className="text-[11px] font-bold text-slate-500 w-16 text-right"
+                          aria-live="polite"
+                        />
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-1" data-i18n="auth_password_hint">
+                        At least 8 characters with a letter and a number.
+                      </p>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Password *</label>
-                      <input
-                        type="password"
-                        id="reg-seeker-password"
-                        placeholder="Min 8 chars, with a letter and a number"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cwBlue"
+                      <label
+                        htmlFor="reg-seeker-password2"
+                        className="block text-xs font-bold text-slate-700 mb-1"
+                      >
+                        <span data-i18n="auth_confirm_password">Confirm password *</span>
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="password"
+                          id="reg-seeker-password2"
+                          autoComplete="new-password"
+                          placeholder="Re-enter your password"
+                          data-i18n-placeholder="auth_confirm_password_placeholder"
+                          onInput={inline("regPwMatch('seeker')")}
+                          aria-describedby="reg-seeker-pwmatch"
+                          className="w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cwBlue"
+                        />
+                        <button
+                          type="button"
+                          onClick={inline("toggleRegPw('reg-seeker-password2', this)")}
+                          aria-label="Show or hide password"
+                          className="pw-eye absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        >
+                          <i className="fa-regular fa-eye" />
+                        </button>
+                      </div>
+                      <p
+                        id="reg-seeker-pwmatch"
+                        className="text-[11px] font-bold mt-1 min-h-[1rem]"
+                        aria-live="polite"
                       />
                     </div>
                   </div>
                 </div>
+
                 <div id="register-employer-fields" className="hidden space-y-4">
+                  <div
+                    id="reg-emp-free-badge"
+                    className="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold"
+                  >
+                    <i className="fa-solid fa-gift" aria-hidden="true" />
+                    <span>
+                      <span data-i18n="auth_free_unlocks_prefix">New Employer HR accounts get </span>
+                      <b id="reg-emp-free-n">{FREE_EMPLOYER_RESUMES}</b>
+                      <span data-i18n="auth_free_unlocks_suffix">
+                        {' '}
+                        resumes FREE to unlock candidates&apos; contact details.
+                      </span>
+                    </span>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Company / Organization Name *
+                      <label
+                        htmlFor="reg-emp-company"
+                        className="block text-xs font-bold text-slate-700 mb-1"
+                      >
+                        <span data-i18n="auth_company_name">Company / Organization Name *</span>
                       </label>
                       <input
                         type="text"
@@ -456,8 +612,11 @@ export default function AuthModal() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        {'HR Contact Person & Title *'}
+                      <label
+                        htmlFor="reg-emp-contact"
+                        className="block text-xs font-bold text-slate-700 mb-1"
+                      >
+                        <span data-i18n="auth_contact_person">HR Contact Person &amp; Title *</span>
                       </label>
                       <input
                         type="text"
@@ -475,7 +634,9 @@ export default function AuthModal() {
                       <i className="fa-regular fa-building" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-slate-700 mb-1.5">Company logo (optional)</div>
+                      <div className="text-xs font-bold text-slate-700 mb-1.5" data-i18n="auth_logo">
+                        Company logo (optional)
+                      </div>
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
@@ -483,7 +644,7 @@ export default function AuthModal() {
                           className="px-3 py-2 rounded-xl bg-cwBlueLight text-cwBlue text-xs font-bold hover:bg-blue-100"
                         >
                           <i className="fa-solid fa-image" />
-                          {' Upload logo'}
+                          <span data-i18n="auth_upload_logo"> Upload logo</span>
                         </button>
                         <button
                           type="button"
@@ -491,10 +652,10 @@ export default function AuthModal() {
                           onClick={inline('removeRegLogo()')}
                           className="hidden px-3 py-2 rounded-xl text-cwRed text-xs font-bold hover:bg-cwRedLight"
                         >
-                          Remove
+                          <span data-i18n="auth_remove">Remove</span>
                         </button>
                       </div>
-                      <p className="text-[11px] text-slate-500 mt-1.5">
+                      <p className="text-[11px] text-slate-500 mt-1.5" data-i18n="auth_logo_hint">
                         PNG, JPG, WebP or SVG. Shown on your job posts and employer profile.
                       </p>
                       <input
@@ -508,7 +669,9 @@ export default function AuthModal() {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Phone number</label>
+                      <label htmlFor="reg-emp-phone" className="block text-xs font-bold text-slate-700 mb-1">
+                        <span data-i18n="auth_phone_optional">Phone number</span>
+                      </label>
                       <input
                         type="text"
                         id="reg-emp-phone"
@@ -517,7 +680,9 @@ export default function AuthModal() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Industry Sector *</label>
+                      <label htmlFor="reg-emp-sector" className="block text-xs font-bold text-slate-700 mb-1">
+                        <span data-i18n="auth_sector">Industry Sector *</span>
+                      </label>
                       <input
                         type="text"
                         id="reg-emp-sector"
@@ -526,7 +691,9 @@ export default function AuthModal() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Company Size *</label>
+                      <label htmlFor="reg-emp-size" className="block text-xs font-bold text-slate-700 mb-1">
+                        <span data-i18n="auth_company_size">Company Size *</span>
+                      </label>
                       <select
                         id="reg-emp-size"
                         className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cwBlue"
@@ -539,38 +706,146 @@ export default function AuthModal() {
                       </select>
                     </div>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="reg-emp-email" className="block text-xs font-bold text-slate-700 mb-1">
+                      <span data-i18n="auth_work_email">Work email address</span>
+                    </label>
+                    <input
+                      type="email"
+                      id="reg-emp-email"
+                      placeholder="hr@company.com.kh"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cwBlue"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Work email address
+                      <label
+                        htmlFor="reg-emp-password"
+                        className="block text-xs font-bold text-slate-700 mb-1"
+                      >
+                        <span data-i18n="auth_password">Password *</span>
                       </label>
-                      <input
-                        type="email"
-                        id="reg-emp-email"
-                        placeholder="hr@company.com.kh"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cwBlue"
-                      />
+                      <div className="relative">
+                        <input
+                          type="password"
+                          id="reg-emp-password"
+                          autoComplete="new-password"
+                          placeholder="Create a password"
+                          data-i18n-placeholder="auth_create_password"
+                          onInput={inline(
+                            "regPwMeter(this,'reg-emp-pwbar','reg-emp-pwtxt');regPwMatch('emp')",
+                          )}
+                          aria-describedby="reg-emp-pwtxt reg-emp-pwmatch"
+                          className="w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cwBlue"
+                        />
+                        <button
+                          type="button"
+                          onClick={inline("toggleRegPw('reg-emp-password', this)")}
+                          aria-label="Show or hide password"
+                          className="pw-eye absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        >
+                          <i className="fa-regular fa-eye" />
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <div className="flex-1 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                          <div
+                            id="reg-emp-pwbar"
+                            className="h-full rounded-full transition-all"
+                            style={{ width: '0%' }}
+                          />
+                        </div>
+                        <span
+                          id="reg-emp-pwtxt"
+                          className="text-[11px] font-bold text-slate-500 w-16 text-right"
+                          aria-live="polite"
+                        />
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-1" data-i18n="auth_password_hint">
+                        At least 8 characters with a letter and a number.
+                      </p>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">Password *</label>
-                      <input
-                        type="password"
-                        id="reg-emp-password"
-                        placeholder="Min 8 chars, with a letter and a number"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cwBlue"
+                      <label
+                        htmlFor="reg-emp-password2"
+                        className="block text-xs font-bold text-slate-700 mb-1"
+                      >
+                        <span data-i18n="auth_confirm_password">Confirm password *</span>
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="password"
+                          id="reg-emp-password2"
+                          autoComplete="new-password"
+                          placeholder="Re-enter your password"
+                          data-i18n-placeholder="auth_confirm_password_placeholder"
+                          onInput={inline("regPwMatch('emp')")}
+                          aria-describedby="reg-emp-pwmatch"
+                          className="w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cwBlue"
+                        />
+                        <button
+                          type="button"
+                          onClick={inline("toggleRegPw('reg-emp-password2', this)")}
+                          aria-label="Show or hide password"
+                          className="pw-eye absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        >
+                          <i className="fa-regular fa-eye" />
+                        </button>
+                      </div>
+                      <p
+                        id="reg-emp-pwmatch"
+                        className="text-[11px] font-bold mt-1 min-h-[1rem]"
+                        aria-live="polite"
                       />
                     </div>
                   </div>
                 </div>
                 <p className="text-[11px] text-slate-500">
                   <i className="fa-solid fa-circle-info mr-1" />
-                  Enter a phone number, an email, or both. You can log in with either one.
+                  <span data-i18n="auth_contact_info">
+                    Enter a phone number, an email, or both. You can log in with either one.
+                  </span>
                 </p>
+                <label className="flex gap-2.5 items-start rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs text-slate-600 leading-relaxed">
+                  <input
+                    type="checkbox"
+                    id="reg-agree"
+                    aria-required="true"
+                    className="mt-0.5 w-4 h-4 accent-cwBlue shrink-0"
+                  />
+                  <span>
+                    <span data-i18n="auth_terms_prefix">I am 18 or older and I agree to the </span>
+                    <a
+                      href="#legal-service"
+                      onClick={inline("return openAuthLegal(event, 'service')")}
+                      className="text-cwBlue font-bold underline"
+                    >
+                      <span data-i18n="auth_terms_service">Service Agreement</span>
+                    </a>
+                    {', '}
+                    <a
+                      href="#legal-privacy"
+                      onClick={inline("return openAuthLegal(event, 'privacy')")}
+                      className="text-cwBlue font-bold underline"
+                    >
+                      <span data-i18n="auth_terms_privacy">Privacy Policy</span>
+                    </a>
+                    <span data-i18n="auth_terms_and"> and </span>
+                    <a
+                      href="#legal-conduct"
+                      onClick={inline("return openAuthLegal(event, 'conduct')")}
+                      className="text-cwBlue font-bold underline"
+                    >
+                      <span data-i18n="auth_terms_conduct">Code of Conduct</span>
+                    </a>
+                    .
+                  </span>
+                </label>
                 <button
                   type="submit"
                   className="w-full py-3.5 rounded-xl bg-cwBlue hover:bg-cwBlueDark text-white text-sm font-bold transition"
                 >
-                  Create account
+                  <span data-i18n="auth_create_account">Create account</span>
                 </button>
               </form>
             </div>

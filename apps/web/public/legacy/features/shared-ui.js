@@ -26,6 +26,7 @@
       });
 
       renderAuthUI();
+      if (typeof syncAuthLanguage === 'function') syncAuthLanguage();
       showToast(currentLang === 'kh' ? 'បានប្តូរទៅជាភាសាខ្មែរ' : 'Switched to English');
     }
 
