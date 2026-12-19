@@ -1,5 +1,5 @@
 /** Shared test fixtures for web unit tests. */
-import type { ApiUser, AuthResponse, ResumeDto } from '@repo/contracts';
+import type { ApiUser, AuthResponse, ChatMessageDto, ChatThreadDto, ResumeDto } from '@repo/contracts';
 
 /** Builds a complete ApiUser with sensible defaults for tests. */
 export function apiUser(overrides: Partial<ApiUser> = {}): ApiUser {
@@ -85,6 +85,39 @@ export function resumeDto(overrides: Partial<ResumeDto> = {}): ResumeDto {
     priceBreakdown: [],
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/** Builds a chat message fixture for dock/API tests. */
+export function chatMessageDto(overrides: Partial<ChatMessageDto> = {}): ChatMessageDto {
+  return {
+    id: 'msg-1',
+    threadId: 'thread-1',
+    senderId: 'seeker-1',
+    senderRole: 'SEEKER',
+    text: 'Hello, I am interested in the role.',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+/** Builds a chat thread fixture including its last message. */
+export function chatThreadDto(overrides: Partial<ChatThreadDto> = {}): ChatThreadDto {
+  return {
+    id: 'thread-1',
+    resumeId: 'resume-1',
+    jobId: null,
+    resumeHeadline: 'Senior Marketing Specialist',
+    seekerId: 'seeker-1',
+    seekerName: 'Sokha Chan',
+    employerId: 'employer-1',
+    companyName: 'Angkor Tech Solutions',
+    contactName: 'Pisey Chhun',
+    lastMessageAt: '2026-01-01T00:00:00.000Z',
+    unreadCount: 0,
+    lastMessage: chatMessageDto(),
+    createdAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
   };
 }

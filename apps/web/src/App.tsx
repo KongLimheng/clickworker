@@ -3,7 +3,6 @@ import { loadLegacy } from './legacy/loadLegacy';
 import CompanyLogoInput from './components/CompanyLogoInput';
 import ResumeImportInput from './components/ResumeImportInput';
 import ResumeModal from './components/ResumeModal';
-import ChatDrawer from './components/ChatDrawer';
 import ResumeDetailModal from './components/ResumeDetailModal';
 import RdPrev from './components/RdPrev';
 import RdNext from './components/RdNext';
@@ -33,6 +32,8 @@ import JobSplit from './components/JobSplit';
 import LegalCenter from './components/LegalCenter';
 import PostJobAdPopup from './components/PostJobAdPopup';
 import FeaturedTalents from './components/FeaturedTalents';
+import MessagingDock from './components/MessagingDock';
+import SupportWidget from './components/SupportWidget';
 
 export default function App() {
   useEffect(() => {
@@ -44,7 +45,6 @@ export default function App() {
       <CompanyLogoInput />
       <ResumeImportInput />
       <ResumeModal />
-      <ChatDrawer />
       <ResumeDetailModal />
       <RdPrev />
       <RdNext />
@@ -74,6 +74,8 @@ export default function App() {
       <JobSplit />
       <LegalCenter />
       <PostJobAdPopup />
+      <MessagingDock />
+      <SupportWidget />
     </>
   );
 }

@@ -45,5 +45,7 @@
     let bookmarks = loadFromStorage(STORAGE_KEYS.BOOKMARKS, []);   // [{ employerId, resumeId }]
     let bookmarkOnly = false;
     let editingResumeId = null;
-    let chat = loadFromStorage(STORAGE_KEYS.CHATS, defaultChat);
+    // Messaging is API-backed now; legacy screens keep an empty read-only shape.
+    let chat = { threads: [], messages: [] };
+    try { localStorage.removeItem(STORAGE_KEYS.CHATS); } catch (err) { /* ignore private mode */ }
 
