@@ -53,10 +53,13 @@ import {
   ResumeResponseSchema,
   ResumeWithCompletenessSchema,
   type SeekerProfileUpdateSchema,
+  SelectionListSchema,
+  SelectionResponseSchema,
   type SendChatMessageRequestSchema,
   type UpdateAtsCandidateRequestSchema,
   type UpdateJobRequestSchema,
   type UpdateResumeRequestSchema,
+  type UpdateSelectionRequestSchema,
   type UploadQuerySchema,
   UploadResponseSchema,
   UserResponseSchema,
@@ -373,9 +376,18 @@ export class ClickworkerApi {
       ),
     confirm: (id: string, txnId: string) =>
       this.post(`/purchases/${id}/confirm`, PurchaseResponseSchema, { txnId }),
+    get: (id: string) => this.get(`/purchases/${id}`, PurchaseResponseSchema),
     cancel: (id: string) => this.delete(`/purchases/${id}`, z.void()),
     mine: (filters?: Partial<z.output<typeof PurchaseListQuerySchema>>) =>
       this.get(`/purchases${queryString(filters)}`, PurchaseListSchema),
+  };
+
+  readonly selections = {
+    list: () => this.get('/selections', SelectionListSchema),
+    create: (resumeId: string) => this.post('/selections', SelectionResponseSchema, { resumeId }),
+    update: (id: string, payload: z.input<typeof UpdateSelectionRequestSchema>) =>
+      this.patch(`/selections/${id}`, SelectionResponseSchema, payload),
+    remove: (id: string) => this.delete(`/selections/${id}`, z.void()),
   };
 
   readonly payouts = {

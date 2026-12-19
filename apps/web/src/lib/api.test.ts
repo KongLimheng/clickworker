@@ -292,4 +292,128 @@ describe('ClickworkerApi', () => {
     expect(init.headers.get('Content-Type')).toBeNull();
     expect(init.body).toBeInstanceOf(FormData);
   });
+
+  it('lists, creates, updates and removes employer selections', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const selection = {
+      id: 'sel-1',
+      resumeId: 'resume-1',
+      employerId: 'employer-1',
+      status: 'SELECTED',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ selections: [selection] }))
+      .mockResolvedValueOnce(jsonResponse({ selection }, 201))
+      .mockResolvedValueOnce(jsonResponse({ selection: { ...selection, status: 'HIRED' } }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const api = new ClickworkerApi(BASE_URL);
+
+    const listed = await api.selections.list();
+    const created = await api.selections.create('resume-1');
+    const hired = await api.selections.update('sel-1', { status: 'HIRED' });
+    await expect(api.selections.remove('sel-1')).resolves.toBeUndefined();
+
+    expect(listed).toEqual({ selections: [selection] });
+    expect(created).toEqual({ selection });
+    expect(hired.selection.status).toBe('HIRED');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE_URL}/selections`);
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(`${BASE_URL}/selections`);
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe('POST');
+    expect(fetchMock.mock.calls[1]?.[1]?.body).toBe(JSON.stringify({ resumeId: 'resume-1' }));
+    expect(fetchMock.mock.calls[2]?.[0]).toBe(`${BASE_URL}/selections/sel-1`);
+    expect(fetchMock.mock.calls[2]?.[1]?.method).toBe('PATCH');
+    expect(fetchMock.mock.calls[2]?.[1]?.body).toBe(JSON.stringify({ status: 'HIRED' }));
+    expect(fetchMock.mock.calls[3]?.[0]).toBe(`${BASE_URL}/selections/sel-1`);
+    expect(fetchMock.mock.calls[3]?.[1]?.method).toBe('DELETE');
+  });
+
+  it('parses payment status/expiry on KHQR, confirm and purchase reads', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const purchase = {
+      id: 'purchase-1',
+      resumeId: 'resume-1',
+      resumeHeadline: 'Civil Engineer',
+      employerId: 'employer-1',
+      companyName: 'VET Por Construction',
+      amount: 4.5,
+      listPrice: 4.5,
+      ownerShare: 3.15,
+      platformShare: 1.35,
+      status: 'PENDING',
+      free: false,
+      paymentId: 'payment-1',
+      paymentStatus: 'PENDING',
+      paymentExpiresAt: '2026-01-02T00:00:00.000Z',
+      paymentRef: 'CW-REF-1',
+      txnId: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      paidAt: null,
+      refundedAt: null,
+    };
+    const instructions = {
+      reference: 'CW-REF-1',
+      paymentId: 'payment-1',
+      status: 'PENDING',
+      expiresAt: '2026-01-02T00:00:00.000Z',
+      amount: 4.5,
+      currency: 'USD',
+      checkoutUrl: null,
+      khqrImageUrl: null,
+      instructions: ['Scan the KHQR and confirm with the transaction ID.'],
+    };
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ purchase, payment: instructions, message: 'Scan to pay' }, 201))
+      .mockResolvedValueOnce(jsonResponse({ purchase }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          purchase: { ...purchase, status: 'PAID', paymentStatus: 'PAID', txnId: 'TXN-1234' },
+        }),
+      );
+    const api = new ClickworkerApi(BASE_URL);
+
+    const khqr = await api.purchases.khqr('resume-1', 'idem-1');
+    const reopened = await api.purchases.get('purchase-1');
+    const confirmed = await api.purchases.confirm('purchase-1', 'TXN-1234');
+
+    expect(khqr.payment.paymentId).toBe('payment-1');
+    expect(khqr.payment.status).toBe('PENDING');
+    expect(khqr.payment.expiresAt).toBe('2026-01-02T00:00:00.000Z');
+    expect(khqr.purchase.paymentId).toBe('payment-1');
+    expect(khqr.purchase.paymentStatus).toBe('PENDING');
+    expect(reopened.purchase.paymentExpiresAt).toBe('2026-01-02T00:00:00.000Z');
+    expect(confirmed.purchase.paymentStatus).toBe('PAID');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE_URL}/purchases/khqr`);
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(`${BASE_URL}/purchases/purchase-1`);
+    expect(fetchMock.mock.calls[2]?.[0]).toBe(`${BASE_URL}/purchases/purchase-1/confirm`);
+    expect(fetchMock.mock.calls[2]?.[1]?.body).toBe(JSON.stringify({ txnId: 'TXN-1234' }));
+  });
+
+  it('surfaces PAYMENT_EXPIRED and SELECTION_UNLOCK_REQUIRED error codes', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({ error: { code: 'PAYMENT_EXPIRED', message: 'This payment has expired' } }, 409),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(
+          { error: { code: 'SELECTION_UNLOCK_REQUIRED', message: 'Unlock this resume first' } },
+          403,
+        ),
+      );
+    const api = new ClickworkerApi(BASE_URL);
+
+    await expect(api.purchases.confirm('purchase-1', 'TXN-1234')).rejects.toMatchObject({
+      status: 409,
+      code: 'PAYMENT_EXPIRED',
+    });
+    await expect(api.selections.create('resume-1')).rejects.toMatchObject({
+      status: 403,
+      code: 'SELECTION_UNLOCK_REQUIRED',
+    });
+  });
 });
