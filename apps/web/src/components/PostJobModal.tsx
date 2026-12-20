@@ -357,7 +357,7 @@ export default function PostJobModal() {
                       Cover image <span className="font-normal text-slate-400">(optional)</span>
                     </div>
                     <p className="mt-1 text-[11px] text-slate-500">
-                      Shown on the job card and job detail. JPG, PNG or WebP up to 30 MB.
+                      Shown on the job card and job detail. JPG or PNG up to 30 MB.
                     </p>
                   </div>
                   {form.coverUrl ? (

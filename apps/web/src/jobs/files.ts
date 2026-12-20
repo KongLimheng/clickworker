@@ -3,7 +3,7 @@
 /** Matches the API default MAX_UPLOAD_MB; the backend rejects anything larger. */
 export const MAX_UPLOAD_BYTES = 30 * 1024 * 1024;
 
-export const COVER_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const COVER_IMAGE_TYPES = ['image/jpeg', 'image/png'] as const;
 
 export const CV_MIME_TYPES = [
   'application/pdf',
@@ -15,7 +15,7 @@ export const CV_MIME_TYPES = [
 export const CV_ACCEPT =
   '.pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain';
 
-export const COVER_ACCEPT = 'image/jpeg,image/png,image/webp';
+export const COVER_ACCEPT = 'image/jpeg,image/png';
 
 export interface UploadCandidate {
   name: string;
@@ -26,7 +26,7 @@ export interface UploadCandidate {
 /** Validates a job cover image before uploading it to the uploads API. */
 export function validateCoverImageFile(file: UploadCandidate): string | null {
   if (!COVER_IMAGE_TYPES.includes(file.type as (typeof COVER_IMAGE_TYPES)[number])) {
-    return 'Choose a JPG, PNG or WebP cover image.';
+    return 'Choose a JPG or PNG cover image.';
   }
   if (file.size <= 0) return 'That image is empty. Choose another file.';
   if (file.size > MAX_UPLOAD_BYTES) return 'That image is over 30 MB. Choose a smaller cover image.';

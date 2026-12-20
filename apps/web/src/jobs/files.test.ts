@@ -1,17 +1,28 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatFileSize, MAX_UPLOAD_BYTES, validateCoverImageFile, validateCvFile } from './files';
+import {
+  COVER_ACCEPT,
+  COVER_IMAGE_TYPES,
+  formatFileSize,
+  MAX_UPLOAD_BYTES,
+  validateCoverImageFile,
+  validateCvFile,
+} from './files';
 
 describe('job upload file helpers', () => {
-  it('accepts JPG, PNG and WebP cover images within the size limit', () => {
+  it('accepts JPG and PNG cover images within the size limit', () => {
+    expect(COVER_IMAGE_TYPES).toEqual(['image/jpeg', 'image/png']);
+    expect(COVER_ACCEPT).toBe('image/jpeg,image/png');
     expect(validateCoverImageFile({ name: 'cover.png', type: 'image/png', size: 1200 })).toBeNull();
     expect(validateCoverImageFile({ name: 'cover.jpg', type: 'image/jpeg', size: 1200 })).toBeNull();
-    expect(validateCoverImageFile({ name: 'cover.webp', type: 'image/webp', size: 1200 })).toBeNull();
   });
 
-  it('rejects unsupported, empty or oversized cover images', () => {
-    expect(validateCoverImageFile({ name: 'cover.svg', type: 'image/svg+xml', size: 10 })).toContain(
-      'JPG, PNG or WebP',
+  it('rejects WebP and other unsupported, empty or oversized cover images', () => {
+    expect(validateCoverImageFile({ name: 'cover.webp', type: 'image/webp', size: 1200 })).toBe(
+      'Choose a JPG or PNG cover image.',
+    );
+    expect(validateCoverImageFile({ name: 'cover.svg', type: 'image/svg+xml', size: 10 })).toBe(
+      'Choose a JPG or PNG cover image.',
     );
     expect(validateCoverImageFile({ name: 'cover.png', type: 'image/png', size: 0 })).toContain('empty');
     expect(
