@@ -10,6 +10,7 @@ export const resumeInclude = {
   experiences: { orderBy: { sortOrder: 'asc' as const } },
   education: { orderBy: { sortOrder: 'asc' as const } },
   certifications: { orderBy: { sortOrder: 'asc' as const } },
+  references: { orderBy: { sortOrder: 'asc' as const } },
   files: { include: { file: true }, orderBy: { sortOrder: 'asc' as const } },
 } satisfies Prisma.ResumeInclude;
 
@@ -64,6 +65,12 @@ export interface ResumeNestedInput {
   }>;
   education?: Array<{ degree: string; institution: string; year?: string | null }>;
   certifications?: Array<{ program: string; issuer: string; year?: string | null }>;
+  references?: Array<{
+    name: string;
+    position?: string | null;
+    phone?: string | null;
+    email?: string | null;
+  }>;
 }
 
 function publicWhere(): Prisma.ResumeWhereInput {
@@ -248,6 +255,19 @@ export function createResumesRepository(db: DatabaseClient) {
             program: entry.program,
             issuer: entry.issuer,
             year: entry.year ?? null,
+            sortOrder: index,
+          })),
+        });
+      }
+      if (input.references) {
+        await tx.resumeReference.deleteMany({ where: { resumeId } });
+        await tx.resumeReference.createMany({
+          data: input.references.map((entry, index) => ({
+            resumeId,
+            name: entry.name,
+            position: entry.position ?? null,
+            phone: entry.phone ?? null,
+            email: entry.email ?? null,
             sortOrder: index,
           })),
         });

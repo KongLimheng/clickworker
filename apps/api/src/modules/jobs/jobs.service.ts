@@ -16,6 +16,7 @@ const JOB_CACHE_TTL_SECONDS = 60;
 export interface CreateJobInput {
   title: string;
   khmerTitle?: string | null;
+  coverUrl?: string | null;
   category: string;
   type: Job['type'];
   salaryMin?: number | null;
@@ -35,6 +36,7 @@ export interface CreateJobInput {
 export interface UpdateJobInput {
   title?: string;
   khmerTitle?: string | null;
+  coverUrl?: string | null;
   category?: string;
   type?: Job['type'];
   salaryMin?: number | null;
@@ -184,6 +186,7 @@ export function createJobsService({ repo, users, cache, audit }: JobsServiceDeps
         khmerTitle: input.khmerTitle ?? null,
         companyName: employer.companyName,
         companyLogoUrl: employer.companyLogoUrl,
+        coverUrl: input.coverUrl ?? null,
         category: input.category,
         type: input.type,
         status: input.status,
@@ -216,6 +219,7 @@ export function createJobsService({ repo, users, cache, audit }: JobsServiceDeps
       const data: Parameters<JobsRepository['update']>[1] = {
         ...(input.title !== undefined ? { title: input.title } : {}),
         ...(input.khmerTitle !== undefined ? { khmerTitle: input.khmerTitle } : {}),
+        ...(input.coverUrl !== undefined ? { coverUrl: input.coverUrl } : {}),
         ...(input.category !== undefined ? { category: input.category } : {}),
         ...(input.type !== undefined ? { type: input.type } : {}),
         ...(input.salaryMin !== undefined ? { salaryMin: input.salaryMin } : {}),

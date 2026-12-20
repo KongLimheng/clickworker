@@ -7,6 +7,8 @@ export function serializeApplication(application: ApplicationRecord, includeSeek
   return {
     id: application.id,
     stage: application.stage,
+    cvFileId: application.cvFileId,
+    skills: application.skills,
     coverLetter: application.coverLetter,
     expectedSalary: application.expectedSalary,
     matchScore: application.matchScore,

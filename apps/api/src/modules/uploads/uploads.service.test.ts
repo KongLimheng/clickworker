@@ -322,4 +322,27 @@ describe('uploads service', () => {
     expect(result.created).toBe(false);
     expect(linkFile).not.toHaveBeenCalled();
   });
+
+  it('validates application CV ownership, MIME type and size', async () => {
+    const owned = setup({ file: fileRecord() });
+    await expect(owned.service.assertApplicationCv(seeker.id, 'file-1')).resolves.toBeUndefined();
+
+    const other = setup({ file: fileRecord({ ownerId: 'someone-else' }) });
+    await expect(other.service.assertApplicationCv(seeker.id, 'file-1')).rejects.toMatchObject({
+      code: 'FILE_OWNER_REQUIRED',
+      statusCode: 403,
+    });
+
+    const image = setup({ file: fileRecord({ mimeType: 'image/png' }) });
+    await expect(image.service.assertApplicationCv(seeker.id, 'file-1')).rejects.toMatchObject({
+      code: 'UNSUPPORTED_CV_TYPE',
+      statusCode: 400,
+    });
+
+    const oversized = setup({ file: fileRecord({ size: 30 * 1024 * 1024 + 1 }) });
+    await expect(oversized.service.assertApplicationCv(seeker.id, 'file-1')).rejects.toMatchObject({
+      code: 'CV_SIZE_INVALID',
+      statusCode: 400,
+    });
+  });
 });

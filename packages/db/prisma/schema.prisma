@@ -198,6 +198,7 @@ model Job {
   khmerTitle      String?
   companyName     String
   companyLogoUrl  String?
+  coverUrl        String?
   category        String
   type            JobType
   status          JobStatus @default(DRAFT)
@@ -246,6 +247,8 @@ model Resume {
   salaryPeriod    SalaryPeriod  @default(MONTH)
   salaryNegotiable Boolean      @default(false)
   location        String
+  provinces       String[]      @default([])
+  coverUrl        String?
   yearsExperience Int           @default(0)
   skills          String[]      @default([])
   languages       String[]      @default([])
@@ -277,6 +280,7 @@ model Resume {
   experiences ResumeExperience[]
   education   ResumeEducation[]
   certifications ResumeCertification[]
+  references  ResumeReference[]
   files       ResumeFile[]
   purchases   Purchase[]
   applications Application[]
@@ -334,6 +338,21 @@ model ResumeCertification {
   @@index([resumeId, sortOrder])
 }
 
+model ResumeReference {
+  id        String   @id @default(uuid())
+  resumeId  String
+  name      String
+  position  String?
+  phone     String?
+  email     String?
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@index([resumeId, sortOrder])
+}
+
 model FileAsset {
   id           String          @id @default(uuid())
   ownerId      String
@@ -350,6 +369,7 @@ model FileAsset {
   owner         User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   resumeFiles   ResumeFile[]
   payoutReceipts PayoutRequest[] @relation("PayoutReceipt")
+  applicationCvs Application[]   @relation("ApplicationCv")
 
   @@index([ownerId, createdAt])
 }
@@ -402,6 +422,8 @@ model Application {
   jobId           String
   seekerId        String
   resumeId        String?
+  cvFileId        String?
+  skills          String[]         @default([])
   coverLetter     String?
   expectedSalary  Int?
   stage           ApplicationStage @default(APPLIED)
@@ -416,11 +438,13 @@ model Application {
   job    Job     @relation(fields: [jobId], references: [id], onDelete: Cascade)
   seeker User    @relation("SeekerApplications", fields: [seekerId], references: [id], onDelete: Cascade)
   resume Resume? @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  cvFile FileAsset? @relation("ApplicationCv", fields: [cvFileId], references: [id], onDelete: SetNull)
   atsCandidate AtsCandidate?
 
   @@unique([jobId, seekerId])
   @@index([seekerId, stage])
   @@index([stage])
+  @@index([cvFileId])
 }
 
 model AtsCandidate {

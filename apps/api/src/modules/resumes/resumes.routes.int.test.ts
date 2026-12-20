@@ -1,4 +1,9 @@
-import { ResumeListSchema, ResumeResponseSchema, type ResumeDto } from '@repo/contracts';
+import {
+  ResumeListSchema,
+  ResumeResponseSchema,
+  ResumeWithCompletenessSchema,
+  type ResumeDto,
+} from '@repo/contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -26,6 +31,8 @@ async function seedResume(app: AppInstance, ownerId: string): Promise<string> {
       category: 'Engineering & CAD',
       workType: 'FULL_TIME',
       location: 'Phnom Penh',
+      provinces: ['Phnom Penh', 'Kandal'],
+      coverUrl: 'https://cdn.example/cover.jpg',
       yearsExperience: 5,
       skills: ['AutoCAD', 'SolidWorks'],
       languages: ['Khmer', 'English'],
@@ -61,6 +68,17 @@ async function seedResume(app: AppInstance, ownerId: string): Promise<string> {
       certifications: {
         create: [{ program: 'PE License', issuer: 'Engineering Board', year: '2021', sortOrder: 0 }],
       },
+      references: {
+        create: [
+          {
+            name: 'Dara Sok',
+            position: 'Site Manager',
+            phone: '098765432',
+            email: 'dara@test.local',
+            sortOrder: 0,
+          },
+        ],
+      },
     },
     select: { id: true },
   });
@@ -91,6 +109,9 @@ function expectRedacted(resume: ResumeDto): void {
   expect(resume.experience).toEqual([]);
   expect(resume.education).toEqual([]);
   expect(resume.certifications).toEqual([]);
+  expect(resume.references).toEqual([]);
+  expect(resume.provinces).toEqual(['Phnom Penh', 'Kandal']);
+  expect(resume.coverUrl).toBe('https://cdn.example/cover.jpg');
   expect(resume.attachmentCount).toBe(1);
   expect(resume.attachments).toBeUndefined();
   expect(resume.contactLocked).toBe(true);
@@ -106,6 +127,15 @@ function expectFull(resume: ResumeDto): void {
   expect(resume.experience[0]).toMatchObject({ title: 'Senior Engineer', company: 'ACME' });
   expect(resume.education).toHaveLength(1);
   expect(resume.certifications).toHaveLength(1);
+  expect(resume.references).toHaveLength(1);
+  expect(resume.references[0]).toMatchObject({
+    name: 'Dara Sok',
+    position: 'Site Manager',
+    phone: '098765432',
+    email: 'dara@test.local',
+  });
+  expect(resume.provinces).toEqual(['Phnom Penh', 'Kandal']);
+  expect(resume.coverUrl).toBe('https://cdn.example/cover.jpg');
   expect(resume.attachments).toHaveLength(1);
   expect(resume.attachments?.[0]).toMatchObject({ name: 'cv.pdf', kind: 'CV' });
   expect(resume.contactLocked).toBe(false);
@@ -220,5 +250,73 @@ describe('resumes paywall and auth (integration)', () => {
     });
     expect(asAdmin.statusCode).toBe(200);
     expectFull(ResumeResponseSchema.parse(asAdmin.json()).resume);
+  });
+
+  it('creates and updates resume builder fields and references', async () => {
+    const seeker = await registerSeeker(app, { email: 'builder-seeker@test.local' });
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/v1/resumes',
+      headers: authHeader(seeker.accessToken),
+      payload: {
+        headline: 'Civil Site Engineer',
+        category: 'Engineering & CAD',
+        workType: 'FULL_TIME',
+        location: 'Phnom Penh',
+        provinces: ['Phnom Penh', 'Kandal'],
+        coverUrl: 'https://cdn.example/cover-1.jpg',
+        references: [
+          {
+            name: 'Dara Sok',
+            position: 'Site Manager',
+            phone: '098 765 432',
+            email: 'Dara@Test.Local',
+          },
+        ],
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    const createdBody = ResumeWithCompletenessSchema.parse(created.json());
+    expect(createdBody.resume).toMatchObject({
+      provinces: ['Phnom Penh', 'Kandal'],
+      coverUrl: 'https://cdn.example/cover-1.jpg',
+    });
+    expect(createdBody.resume.references).toEqual([
+      expect.objectContaining({
+        name: 'Dara Sok',
+        position: 'Site Manager',
+        phone: '098 765 432',
+        email: 'dara@test.local',
+      }),
+    ]);
+
+    const resumeId = createdBody.resume.id;
+    const updated = await app.inject({
+      method: 'PATCH',
+      url: `/v1/resumes/${resumeId}`,
+      headers: authHeader(seeker.accessToken),
+      payload: {
+        provinces: ['Siem Reap'],
+        coverUrl: null,
+        references: [{ name: 'Sophea Lim', position: null, phone: null, email: null }],
+      },
+    });
+    expect(updated.statusCode).toBe(200);
+    const updatedBody = ResumeResponseSchema.parse(updated.json());
+    expect(updatedBody.resume.provinces).toEqual(['Siem Reap']);
+    expect(updatedBody.resume.coverUrl).toBeNull();
+    expect(updatedBody.resume.references).toEqual([
+      expect.objectContaining({ name: 'Sophea Lim', position: null, phone: null, email: null }),
+    ]);
+    expect(await app.db.resumeReference.count({ where: { resumeId } })).toBe(1);
+
+    const tooManyProvinces = await app.inject({
+      method: 'PATCH',
+      url: `/v1/resumes/${resumeId}`,
+      headers: authHeader(seeker.accessToken),
+      payload: { provinces: Array.from({ length: 26 }, (_, index) => `Province ${index}`) },
+    });
+    expect(tooManyProvinces.statusCode).toBe(400);
   });
 });

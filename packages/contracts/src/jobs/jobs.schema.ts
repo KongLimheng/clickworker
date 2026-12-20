@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { JobStatusSchema, JobTypeSchema, SalaryPeriodSchema } from '../common/enums.schema.js';
 import { IsoDateSchema, NullableIsoDateSchema } from '../common/ids.schema.js';
 import { PaginatedSchema, PaginationQuerySchema } from '../common/pagination.schema.js';
+import { UrlFieldSchema } from '../common/primitives.schema.js';
 export const SalarySchema = z.object({
   min: z.number().int().nullable(),
   max: z.number().int().nullable(),
@@ -21,6 +22,7 @@ export const JobSchema = z.object({
   khmerTitle: z.string().nullable(),
   companyName: z.string(),
   companyLogoUrl: z.string().nullable(),
+  coverUrl: z.string().nullable(),
   category: z.string(),
   type: JobTypeSchema,
   status: JobStatusSchema,
@@ -65,6 +67,7 @@ export const MyJobsQuerySchema = PaginationQuerySchema.extend({
 const jobFields = {
   title: z.string().trim().min(3).max(160),
   khmerTitle: z.string().trim().max(200).nullable().optional(),
+  coverUrl: UrlFieldSchema,
   category: z.string().trim().min(2).max(120),
   type: JobTypeSchema,
   salaryMin: z.number().int().min(0).max(1_000_000).nullable().optional(),
@@ -102,6 +105,7 @@ export const UpdateJobRequestSchema = z
   .strictObject({
     title: jobFields.title.optional(),
     khmerTitle: jobFields.khmerTitle,
+    coverUrl: jobFields.coverUrl,
     category: jobFields.category.optional(),
     type: jobFields.type.optional(),
     salaryMin: jobFields.salaryMin,

@@ -10,6 +10,8 @@ import type { AuditService } from '../audit/audit.service.js';
 import type { AtsService } from '../ats/ats.service.js';
 import type { JobsService } from '../jobs/jobs.service.js';
 import type { ResumesService } from '../resumes/resumes.service.js';
+import type { UploadsService } from '../uploads/uploads.service.js';
+import type { UsersService } from '../users/users.service.js';
 import type {
   ApplicationRecord,
   ApplicationsRepository,
@@ -23,12 +25,22 @@ export interface ApplicationsServiceDeps {
   resumes: ResumesService;
   ats: AtsService;
   audit: AuditService;
+  users: UsersService;
+  uploads: UploadsService;
 }
 
 type ApplyInput = z.infer<typeof ApplyRequestSchema>;
 type StageInput = z.infer<typeof ApplicationStageRequestSchema>;
 
-export function createApplicationsService({ repo, jobs, resumes, ats, audit }: ApplicationsServiceDeps) {
+export function createApplicationsService({
+  repo,
+  jobs,
+  resumes,
+  ats,
+  audit,
+  users,
+  uploads,
+}: ApplicationsServiceDeps) {
   async function requireApplication(id: string): Promise<ApplicationRecord> {
     const application = await repo.findById(id);
     if (!application) throw new NotFoundError('Application not found');
@@ -74,13 +86,22 @@ export function createApplicationsService({ repo, jobs, resumes, ats, audit }: A
         throw new ConflictError('You already applied for this job', 'ALREADY_APPLIED');
       }
 
+      if (input.cvFileId) {
+        await uploads.assertApplicationCv(seekerId, input.cvFileId);
+      }
+      const seeker = await users.getById(seekerId);
+      const skills = input.skills ?? seeker.skills;
+
       const responseResumeId = resumeId;
+      const cvFileId = input.cvFileId ?? null;
       const application = await repo.transaction(async (tx) => {
         const created = await repo.create(
           {
             jobId,
             seekerId,
             resumeId: responseResumeId,
+            cvFileId,
+            skills,
             coverLetter: input.coverLetter ?? null,
             expectedSalary: input.expectedSalary ?? null,
             matchScore: score,
@@ -111,7 +132,7 @@ export function createApplicationsService({ repo, jobs, resumes, ats, audit }: A
         action: 'APPLICATION_SUBMITTED',
         entityType: 'Application',
         entityId: application.id,
-        metadata: { jobId, resumeId: responseResumeId, matchScore: score },
+        metadata: { jobId, resumeId: responseResumeId, cvFileId, matchScore: score },
         context,
       });
 
