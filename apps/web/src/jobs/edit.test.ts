@@ -1,20 +1,41 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  isApiBackedJobId,
+  isApiBackedJob,
   JobEditError,
   legacyJobToUpdatePayload,
   legacyJobTypeToApi,
   parseLegacyJobSalary,
+  type JobStoreSnapshot,
 } from './edit';
 
 const JOB_ID = '11111111-1111-4111-8111-111111111111';
 
 describe('legacy dashboard job edit helpers', () => {
-  it('detects API-backed job IDs', () => {
-    expect(isApiBackedJobId(JOB_ID)).toBe(true);
-    expect(isApiBackedJobId('job-1')).toBe(false);
-    expect(isApiBackedJobId(null)).toBe(false);
+  it('detects API-backed job IDs from the jobs store cache', () => {
+    const state: JobStoreSnapshot = {
+      jobs: [{ id: JOB_ID }],
+      legacyJobs: [{ id: 'seed-job-draft' }],
+      modal: { job: null, nav: [{ id: 'seed-modal-nav' }] },
+      split: { base: { id: 'seed-split-base' }, jobs: [{ id: 'seed-split-job' }] },
+      company: { jobs: [{ id: 'seed-company-job' }] },
+    };
+    expect(isApiBackedJob(JOB_ID, state)).toBe(true);
+    expect(isApiBackedJob('seed-job-draft', state)).toBe(true);
+    expect(isApiBackedJob('seed-modal-nav', state)).toBe(true);
+    expect(isApiBackedJob('seed-split-base', state)).toBe(true);
+    expect(isApiBackedJob('seed-split-job', state)).toBe(true);
+    expect(isApiBackedJob('seed-company-job', state)).toBe(true);
+    expect(isApiBackedJob('demo-job-1', state)).toBe(false);
+    expect(isApiBackedJob('seed-job-draft', { jobs: [], legacyJobs: [] })).toBe(false);
+    expect(isApiBackedJob('seed-job-draft', null)).toBe(false);
+    expect(isApiBackedJob(null, state)).toBe(false);
+  });
+
+  it('detects jobs opened in the modal from the store cache', () => {
+    expect(isApiBackedJob('seed-modal-job', { modal: { job: { id: 'seed-modal-job' }, nav: [] } })).toBe(
+      true,
+    );
   });
 
   it('maps legacy job type labels to API enums', () => {

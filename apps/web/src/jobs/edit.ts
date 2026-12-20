@@ -32,11 +32,36 @@ export interface ParsedJobSalary {
 }
 
 const MAX_SALARY = 1_000_000;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-/** API-backed jobs use UUIDs; legacy/demo rows keep short local IDs. */
-export function isApiBackedJobId(value: unknown): value is string {
-  return typeof value === 'string' && UUID_RE.test(value);
+/** Job collections cached by the jobs store after API loads. */
+export interface JobStoreSnapshot {
+  jobs?: readonly { id: string }[];
+  legacyJobs?: readonly { id: string }[];
+  modal?: { job?: { id: string } | null; nav?: readonly { id: string }[] } | null;
+  split?: { base?: { id: string } | null; jobs?: readonly { id: string }[] } | null;
+  company?: { jobs?: readonly { id: string }[] } | null;
+}
+
+function listHasJob(list: readonly { id: string }[] | null | undefined, id: string): boolean {
+  return Boolean(list?.some((job) => job.id === id));
+}
+
+/**
+ * True when the job ID belongs to an API-loaded job cached in the jobs store.
+ * IDs may be UUIDs or seeded strings such as `seed-job-draft`; demo rows that
+ * never came from the API are not in the store and keep the local fallback.
+ */
+export function isApiBackedJob(value: unknown, state: JobStoreSnapshot | null | undefined): value is string {
+  if (typeof value !== 'string' || !value || !state) return false;
+  return (
+    listHasJob(state.jobs, value) ||
+    listHasJob(state.legacyJobs, value) ||
+    state.modal?.job?.id === value ||
+    listHasJob(state.modal?.nav, value) ||
+    state.split?.base?.id === value ||
+    listHasJob(state.split?.jobs, value) ||
+    listHasJob(state.company?.jobs, value)
+  );
 }
 
 /** Maps a legacy dashboard job type label to the API enum. */
