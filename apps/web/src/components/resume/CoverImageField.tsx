@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 
-const MAX_COVER_BYTES = 30 * 1024 * 1024;
-const COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+import { COVER_ACCEPT, validateCoverImage } from '../../resume/cover';
 
 export interface CoverImageFieldProps {
   coverUrl: string | null;
@@ -16,12 +15,9 @@ export default function CoverImageField({ coverUrl, onChange }: CoverImageFieldP
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
-    if (!COVER_TYPES.includes(file.type)) {
-      setError('Choose an image file (JPG, PNG or WebP).');
-      return;
-    }
-    if (file.size > MAX_COVER_BYTES) {
-      setError('That image is over 30 MB. Choose a smaller cover image.');
+    const validation = validateCoverImage(file);
+    if (validation) {
+      setError(validation);
       return;
     }
     const bridge = window.cwResumeBridge;
@@ -52,7 +48,7 @@ export default function CoverImageField({ coverUrl, onChange }: CoverImageFieldP
             Cover image <span className="font-normal text-slate-400">(optional)</span>
           </div>
           <p className="mt-1 text-[11px] text-slate-500">
-            A wide banner shown at the top of your resume profile. JPG, PNG or WebP up to 30 MB.
+            A wide banner shown at the top of your resume profile. JPG or PNG up to 30 MB.
           </p>
         </div>
         {coverUrl ? (
@@ -100,7 +96,7 @@ export default function CoverImageField({ coverUrl, onChange }: CoverImageFieldP
         ref={inputRef}
         type="file"
         id="rs-cover-input"
-        accept="image/jpeg,image/png,image/webp"
+        accept={COVER_ACCEPT}
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
