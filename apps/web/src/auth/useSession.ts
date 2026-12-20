@@ -1,12 +1,12 @@
 /**
- * React binding for the API session store. Components subscribe via
- * useSyncExternalStore and re-render on login, refresh, profile updates or logout.
+ * React binding for the Zustand API session store. Components re-render on
+ * login, refresh, profile updates or logout.
  */
-import { useSyncExternalStore } from 'react';
+import { useStore } from 'zustand';
 
 import { session, type SessionSnapshot } from './session';
 
-/** Subscribes a React component to the API-backed auth session. */
+/** Subscribes a React component to the API-backed auth session store. */
 export function useSession(): SessionSnapshot {
-  return useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
+  return useStore(session.store);
 }

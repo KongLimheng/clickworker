@@ -1,8 +1,10 @@
 /**
- * In-memory auth session store. Restores the HttpOnly refresh cookie on startup,
- * keeps the access token in the API client memory only, and notifies subscribers.
+ * In-memory auth session store backed by Zustand. Restores the HttpOnly refresh
+ * cookie on startup, keeps the access token in the API client memory only, and
+ * notifies React and legacy bridge subscribers.
  */
 import type { ApiUser, AuthResponse } from '@repo/contracts';
+import { createStore, type StoreApi } from 'zustand/vanilla';
 
 import { api, type ProfileUpdateInput, type RegisterInput } from '../lib/api';
 
@@ -35,6 +37,9 @@ export interface SessionApi {
 }
 
 export interface SessionStore {
+  /** Underlying Zustand store used by React through `useStore`. */
+  store: StoreApi<SessionSnapshot>;
+  /** Compatibility read API for the legacy bridge and unit tests. */
   getSnapshot(): SessionSnapshot;
   subscribe(listener: SessionListener): () => void;
   restore(): Promise<SessionSnapshot>;
@@ -49,17 +54,15 @@ export interface SessionStore {
  * refresh call that restores the HttpOnly cookie session on page load.
  */
 export function createSessionStore(client: SessionApi): SessionStore {
-  let snapshot: SessionSnapshot = { status: 'loading', user: null };
-  const listeners = new Set<SessionListener>();
+  const store = createStore<SessionSnapshot>()(() => ({ status: 'loading', user: null }));
   let restorePromise: Promise<SessionSnapshot> | null = null;
   // Incremented on every explicit auth action so a slow restore cannot
   // overwrite a login/logout that happened after it started.
   let version = 0;
 
-  /** Publishes a snapshot and notifies every subscriber. */
+  /** Publishes a snapshot to Zustand subscribers (React and legacy bridge). */
   function emit(next: SessionSnapshot): void {
-    snapshot = next;
-    for (const listener of listeners) listener(snapshot);
+    store.setState(next, true);
   }
 
   /** Drops the in-memory token and marks the session anonymous. */
@@ -94,7 +97,8 @@ export function createSessionStore(client: SessionApi): SessionStore {
 
   /** Restores a cookie session once, sharing concurrent restore calls. */
   async function restore(): Promise<SessionSnapshot> {
-    if (snapshot.status === 'authenticated') return snapshot;
+    const current = store.getState();
+    if (current.status === 'authenticated') return current;
     if (restorePromise) return restorePromise;
     const restoreVersion = version;
     restorePromise = (async () => {
@@ -106,7 +110,7 @@ export function createSessionStore(client: SessionApi): SessionStore {
       } finally {
         restorePromise = null;
       }
-      return snapshot;
+      return store.getState();
     })();
     return restorePromise;
   }
@@ -119,7 +123,7 @@ export function createSessionStore(client: SessionApi): SessionStore {
       apply(result);
       return result.user;
     } catch (error) {
-      if (snapshot.status !== 'authenticated') clear();
+      if (store.getState().status !== 'authenticated') clear();
       throw error;
     }
   }
@@ -132,7 +136,7 @@ export function createSessionStore(client: SessionApi): SessionStore {
       apply(result);
       return result.user;
     } catch (error) {
-      if (snapshot.status !== 'authenticated') clear();
+      if (store.getState().status !== 'authenticated') clear();
       throw error;
     }
   }
@@ -157,13 +161,9 @@ export function createSessionStore(client: SessionApi): SessionStore {
   }
 
   return {
-    getSnapshot: () => snapshot,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    store,
+    getSnapshot: () => store.getState(),
+    subscribe: (listener) => store.subscribe((state) => listener(state)),
     restore,
     login,
     register,
