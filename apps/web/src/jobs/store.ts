@@ -11,6 +11,7 @@ import { createStore } from 'zustand/vanilla';
 import { session, type SessionSnapshot } from '../auth/session';
 import { api } from '../lib/api';
 import { pickCompanyMatch } from './company';
+import type { JobUpdatePayload } from './edit';
 import { jobsErrorMessage } from './errors';
 import { companyFromJob, jobTypeFromLabel, jobTypeLabel, rankSimilarJobs } from './format';
 
@@ -658,6 +659,25 @@ export async function createJob(input: CreateJobInput): Promise<JobDto> {
     legacyJobs: mergeLegacyJobs(current.legacyJobs, [job]),
   }));
   showJobToast(`Published "${job.title}" for ${job.companyName} to the live ClickWorker job board!`);
+  await Promise.all([reloadJobs(), refreshUserData()]);
+  return job;
+}
+
+/** Updates one job through PATCH /jobs/:id and refreshes cached board/dashboard snapshots. */
+export async function updateJob(jobId: string, payload: JobUpdatePayload): Promise<JobDto> {
+  const result = await api.jobs.update(jobId, payload);
+  const job = result.job;
+  setState((current) => ({
+    ...current,
+    jobs: current.jobs.map((item) => (item.id === job.id ? job : item)),
+    legacyJobs: mergeLegacyJobs(current.legacyJobs, [job]),
+    modal: current.modal.job?.id === job.id ? { ...current.modal, job } : current.modal,
+    split: {
+      ...current.split,
+      base: current.split.base?.id === job.id ? job : current.split.base,
+      jobs: current.split.jobs.map((item) => (item.id === job.id ? job : item)),
+    },
+  }));
   await Promise.all([reloadJobs(), refreshUserData()]);
   return job;
 }

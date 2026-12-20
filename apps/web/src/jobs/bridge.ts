@@ -4,6 +4,8 @@
  * ...), mirrors API jobs/apps into read-only legacy snapshots, and emits a
  * lightweight count event so Header/Portal/Dashboard stay in sync until Slice 5.
  */
+import { JobEditError, isApiBackedJobId, legacyJobToUpdatePayload, type LegacyJobEditFields } from './edit';
+import { jobsErrorMessage } from './errors';
 import { mapApplicationToLegacy, mapJobToLegacy } from './format';
 import {
   closeJobModal,
@@ -21,6 +23,7 @@ import {
   startJobs,
   subscribeJobs,
   toggleSave,
+  updateJob,
 } from './store';
 
 interface LegacyPayload {
@@ -90,6 +93,14 @@ export function installLegacyJobsBridge(): void {
     const maybeEvent = event as { stopPropagation?: () => void } | null;
     maybeEvent?.stopPropagation?.();
     void toggleSave(String(id));
+  };
+  window.cwJobsBridge = {
+    async updateJob(id: string, fields: LegacyJobEditFields) {
+      const payload = legacyJobToUpdatePayload(fields);
+      return updateJob(String(id), payload);
+    },
+    isApiJobId: (value) => isApiBackedJobId(value),
+    errorMessage: (error) => (error instanceof JobEditError ? error.message : jobsErrorMessage(error)),
   };
 
   // Keep the remaining legacy screens' direct calls working until Slice 5.

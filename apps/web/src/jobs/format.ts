@@ -31,7 +31,7 @@ export const JOB_TYPE_OPTIONS: Array<{ value: JobType; label: string }> = [
 ];
 
 /** Legacy labels accepted by Hero/Jobs filters and mapped to API enums. */
-const LEGACY_JOB_TYPE_MAP: Record<string, JobType> = {
+export const LEGACY_JOB_TYPE_MAP: Record<string, JobType> = {
   'Full-time': 'FULL_TIME',
   'Part-time': 'PART_TIME',
   Freelance: 'FREELANCE',

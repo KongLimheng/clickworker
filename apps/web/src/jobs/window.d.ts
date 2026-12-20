@@ -1,4 +1,8 @@
 /** Browser globals shared between the React jobs slice and legacy scripts. */
+import type { JobDto } from '@repo/contracts';
+
+import type { LegacyJobEditFields } from './edit';
+
 export {};
 
 declare global {
@@ -29,5 +33,10 @@ declare global {
       notes: string;
     }) => string;
     cwApplyJobsSnapshot?: (payload: { jobs: unknown[]; savedIds: string[]; applications: unknown[] }) => void;
+    cwJobsBridge?: {
+      updateJob(id: string, fields: LegacyJobEditFields): Promise<JobDto>;
+      isApiJobId(value: unknown): boolean;
+      errorMessage(error: unknown): string;
+    };
   }
 }
