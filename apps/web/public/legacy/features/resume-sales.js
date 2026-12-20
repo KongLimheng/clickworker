@@ -3,7 +3,6 @@
     // =====================================================================
     // Paste the official Clickworker KHQR image here (data URI or image path). Until then a placeholder is shown.
     const CLICKWORKER_KHQR = '';
-    let purchases = loadFromStorage(STORAGE_KEYS.PURCHASES, []);
     let payingResumeId = null;
     const PRICE_MIN = 1, PRICE_MAX = 25;
     const FREE_EMPLOYER_RESUMES = 5;   // free resume unlocks given to every new Employer / HR account
@@ -36,8 +35,426 @@
       const total = Math.min(PRICE_MAX, Math.max(PRICE_MIN, Math.round(raw * 2) / 2));
       return { total, parts };
     }
-    const resumePrice = r => resumePriceInfo(r).total;
-    const hasPurchased = r => !!(r && isEmployer() && purchases.some(p => p.resumeId === r.id && p.employerId === currentUser.id && p.status !== 'Refunded'));
+    const resumePrice = r => {
+      const quote = r && apiQuoteCache[r.id];
+      return quote ? Number(quote.total) : resumePriceInfo(r).total;
+    };
+    const hasPurchased = r => !!(r && isEmployer() && purchases.some(p => p.resumeId === r.id && p.employerId === currentUser.id && p.status !== 'Refunded' && p.status !== 'Pending'));
+
+    // ---- API-backed resume unlocks (ERD Payments + Quotes) ----
+    // Legacy generated resume IDs keep the localStorage flow below. API-backed
+    // (UUID) resumes use the typed client through window.cwErdBridge.
+    let apiQuoteCache = {};
+    let apiPayState = null;   // active API payment modal state
+    let apiPayTimer = null;
+    let lastDetailResumeId = null;
+
+    const apiBridge = () => window.cwErdBridge || null;
+    const isApiResume = id => { const b = apiBridge(); return !!(b && b.isApiResumeId && b.isApiResumeId(id)); };
+
+    function clearApiPayTimer() {
+      if (apiPayTimer) { clearInterval(apiPayTimer); apiPayTimer = null; }
+    }
+    function apiRemaining(expiresAt) {
+      const b = apiBridge();
+      if (!b || !b.remainingMs) return null;
+      return b.remainingMs(expiresAt, Date.now());
+    }
+    function apiPaymentStatus(payment, purchase) {
+      return (payment && payment.status) || (purchase && purchase.paymentStatus) || null;
+    }
+    function apiExpiryText(expiresAt) {
+      const ms = apiRemaining(expiresAt);
+      const b = apiBridge();
+      if (ms == null) return '';
+      if (ms <= 0) return 'Expired';
+      return 'Expires in ' + (b && b.formatRemaining ? b.formatRemaining(ms) : Math.ceil(ms / 1000) + 's');
+    }
+    function apiErrorText(err, fallback) {
+      const b = apiBridge();
+      return b && b.errorMessage ? b.errorMessage(err) : ((err && err.message) || fallback || 'Something went wrong. Please try again.');
+    }
+    function apiStatusLabel(status) {
+      const b = apiBridge();
+      if (b && b.paymentStatusLabel) return b.paymentStatusLabel(status);
+      return status ? String(status) : 'Not started';
+    }
+    async function loadApiQuote(id) {
+      const bridge = apiBridge();
+      if (!bridge || !isApiResume(id)) return null;
+      if (apiQuoteCache[id]) return apiQuoteCache[id];
+      try {
+        const result = await bridge.getQuote(id);
+        const quote = result && result.quote ? result.quote : result;
+        if (quote) apiQuoteCache[id] = quote;
+        return quote || null;
+      } catch (err) {
+        return null;
+      }
+    }
+    async function preloadOpenDetailQuote(id) {
+      if (!isApiResume(id) || apiQuoteCache[id]) return;
+      const quote = await loadApiQuote(id);
+      if (!quote) return;
+      if (quote.hasPurchased && apiBridge()) await apiBridge().syncPurchases().catch(() => {});
+      const m = document.getElementById('resume-detail-modal');
+      if (m && !m.classList.contains('hidden') && lastDetailResumeId === id) { viewResumeDetails(id); return; }
+      refreshTalentViews();
+    }
+    function apiQuoteParts(quote) {
+      const breakdown = quote && Array.isArray(quote.breakdown) ? quote.breakdown : [];
+      return breakdown.map(p => [String(p.label || ''), Number(p.amount) || 0]);
+    }
+    function setApiPayBody(html) {
+      const card = document.getElementById('pay-card');
+      const body = document.getElementById('pay-body');
+      if (body) body.innerHTML = html;
+      if (card) card.classList.remove('hidden');
+      const m = document.getElementById('pay-modal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
+    function renderApiPayLoading(r, label) {
+      const card = document.getElementById('pay-card');
+      if (card) card.classList.remove('pay-wide');
+      setApiPayBody(`
+        <div class="pay-head bg-cwNavy text-white flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">Unlock full resume</div>
+            <div class="font-display font-extrabold text-base truncate">${esc(r.headline || 'Resume')}</div>
+            <div class="text-xs text-slate-300 truncate">${esc(applicantName(r))}</div>
+          </div>
+          <button type="button" aria-label="Close" onclick="closePayModal()" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="pay-scroll p-6 flex flex-col items-center gap-3 text-center" role="status" aria-live="polite">
+          <i class="fa-solid fa-circle-notch fa-spin text-cwBlue text-2xl" aria-hidden="true"></i>
+          <div class="text-sm font-semibold text-slate-700">${esc(label || 'Loading price and payment details…')}</div>
+        </div>`);
+    }
+    function renderApiPayError(r, message) {
+      const card = document.getElementById('pay-card');
+      if (card) card.classList.remove('pay-wide');
+      setApiPayBody(`
+        <div class="pay-head bg-cwNavy text-white flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">Unlock full resume</div>
+            <div class="font-display font-extrabold text-base truncate">${esc(r.headline || 'Resume')}</div>
+          </div>
+          <button type="button" aria-label="Close" onclick="closePayModal()" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="pay-scroll p-6 space-y-3 text-center">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-lg"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
+          <div class="text-sm font-extrabold text-cwNavy">Could not load this unlock</div>
+          <p class="text-xs text-slate-600" role="alert">${esc(message)}</p>
+          <div class="flex flex-wrap justify-center gap-2">
+            <button type="button" onclick="openPayModal('${r.id}')" class="px-4 py-2.5 rounded-xl bg-cwBlue hover:bg-cwBlueDark text-white text-sm font-bold">Try again</button>
+            <button type="button" onclick="closePayModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">Close</button>
+          </div>
+        </div>`);
+    }
+    function renderApiFreePay(r, quote) {
+      const card = document.getElementById('pay-card');
+      if (card) card.classList.remove('pay-wide');
+      const total = Number(quote.total) || 0;
+      const left = Number(quote.freeUnlocksLeft) || 0;
+      setApiPayBody(`
+        <div class="pay-head bg-cwNavy text-white flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">Unlock full resume</div>
+            <div class="font-display font-extrabold text-base truncate">${esc(r.headline || '')}</div>
+            <div class="text-xs text-slate-300 truncate">${esc(applicantName(r))}</div>
+          </div>
+          <button type="button" aria-label="Close" onclick="closePayModal()" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="pay-scroll space-y-4">
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-center">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700"><i class="fa-solid fa-gift mr-1"></i> New employer welcome offer</div>
+            <div class="font-display font-extrabold text-3xl text-emerald-700 mt-1">FREE</div>
+            <div class="text-xs text-slate-600 mt-1">Normal price <span class="line-through">$${total.toFixed(2)}</span> • You have <b class="text-cwNavy">${left}</b> free resume${left === 1 ? '' : 's'} left</div>
+          </div>
+        </div>
+        <div class="pay-foot">
+          <button type="button" id="pay-api-action" onclick="confirmApiFreeUnlock()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-60 text-white font-bold text-sm transition">Use 1 free unlock</button>
+          <p id="pay-api-error" class="text-xs text-red-600 text-center mt-2 hidden" role="alert"></p>
+        </div>`);
+    }
+    function renderApiKhqrPay(r, quote, purchase, payment) {
+      const card = document.getElementById('pay-card');
+      if (card) card.classList.add('pay-wide');
+      const status = apiPaymentStatus(payment, purchase);
+      const expiresAt = (payment && payment.expiresAt) || (purchase && purchase.paymentExpiresAt) || null;
+      const ref = (payment && payment.reference) || (purchase && purchase.paymentRef) || '';
+      const amount = Number((payment && payment.amount) || (quote && quote.total) || (purchase && purchase.amount) || 0);
+      const parts = apiQuoteParts(quote);
+      const qrUrl = (payment && payment.khqrImageUrl) || CLICKWORKER_KHQR;
+      const qr = qrUrl
+        ? `<img src="${esc(qrUrl)}" alt="Clickworker KHQR code" class="w-full h-full object-contain" />`
+        : '<div class="text-center text-slate-400 px-3"><i class="fa-solid fa-qrcode text-4xl" aria-hidden="true"></i><div class="text-[11px] mt-2 font-semibold">Clickworker KHQR not set yet</div></div>';
+      const remaining = apiRemaining(expiresAt);
+      const expired = status === 'EXPIRED' || status === 'FAILED' || (remaining != null && remaining <= 0);
+      if (apiPayState) {
+        apiPayState.expiresAt = expiresAt;
+        apiPayState.expired = expired;
+        apiPayState.status = expired && status === 'PENDING' ? 'EXPIRED' : status;
+        apiPayState.amount = amount;
+        apiPayState.reference = ref;
+      }
+      const statusTone = (status === 'PAID') ? 'text-emerald-700' : (expired || status === 'FAILED' || status === 'REFUNDED') ? 'text-red-600' : 'text-amber-700';
+      const inp = 'w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cwBlue disabled:bg-slate-100 disabled:text-slate-400';
+      setApiPayBody(`
+        <div class="pay-head bg-cwNavy text-white flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-300">Unlock full resume</div>
+            <div class="font-display font-extrabold text-base sm:text-lg truncate">${esc(r.headline || '')}</div>
+            <div class="text-xs text-slate-300 truncate">${esc(applicantName(r))}</div>
+          </div>
+          <div class="hidden sm:block text-right shrink-0"><div class="text-[10px] font-bold uppercase text-slate-300">Total</div><div class="font-display font-extrabold text-xl">$${amount.toFixed(2)}</div></div>
+          <button type="button" aria-label="Close" onclick="closePayModal()" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form onsubmit="confirmApiPayment(event)" class="pay-form">
+          <div class="pay-scroll">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6 items-start">
+              <div class="space-y-3 min-w-0">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Price breakdown</div>
+                <div class="rounded-2xl border border-slate-200 divide-y divide-slate-100 text-xs overflow-hidden">
+                  ${parts.map(p => `<div class="flex items-start justify-between gap-3 px-3 py-2.5 text-slate-600"><span class="min-w-0 break-words">${esc(p[0])}</span><span class="font-semibold shrink-0">$${p[1].toFixed(2)}</span></div>`).join('')}
+                  <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-3 bg-amber-50"><span class="font-extrabold text-cwNavy min-w-0">Registered resume price</span><span class="font-display font-extrabold text-xl text-cwNavy">$${amount.toFixed(2)}</span></div>
+                </div>
+                <ul class="text-xs text-slate-600 space-y-1.5">
+                  <li><i class="fa-solid fa-check text-emerald-500 mr-1.5"></i>Full experience, education &amp; certificates</li>
+                  <li><i class="fa-solid fa-check text-emerald-500 mr-1.5"></i>Phone, email, Telegram &amp; LinkedIn</li>
+                  <li><i class="fa-solid fa-check text-emerald-500 mr-1.5"></i>Attached CV files</li>
+                </ul>
+              </div>
+              <div class="space-y-4 min-w-0">
+                <div class="flex flex-col items-center gap-2">
+                  <div class="pay-qr rounded-2xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden p-1.5 ${expired ? 'opacity-40' : ''}" ${expired ? 'aria-hidden="true"' : ''}>${qr}</div>
+                  <div class="text-[11px] sm:text-xs text-slate-500 text-center">Scan with ABA, ACLEDA, Wing or any KHQR-supported app and pay <b class="text-cwNavy">$${amount.toFixed(2)}</b>.</div>
+                </div>
+                <div class="rounded-xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2" role="status" aria-live="polite">
+                  <div class="text-[11px] font-bold">
+                    <span class="block text-[10px] uppercase text-slate-500">Payment status</span>
+                    <span id="pay-api-status" class="font-extrabold ${statusTone}">${esc(apiStatusLabel(expired && status === 'PENDING' ? 'EXPIRED' : status))}</span>
+                  </div>
+                  <div class="text-[11px] font-bold text-slate-600" id="pay-api-expiry">${esc(apiExpiryText(expiresAt))}</div>
+                </div>
+                ${ref ? `<div class="rounded-xl bg-slate-50 border border-slate-200 p-3 flex items-center justify-between gap-2">
+                  <div class="min-w-0"><div class="text-[10px] font-bold uppercase text-slate-500">Payment reference</div><div id="pay-api-ref-text" class="font-extrabold text-cwNavy text-sm break-all">${esc(ref)}</div></div>
+                  <button type="button" onclick="copyApiPayRef()" aria-label="Copy payment reference" class="px-3 py-2 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 shrink-0"><i class="fa-regular fa-copy"></i> Copy</button>
+                </div>` : ''}
+                <div id="pay-api-expired-box" class="${expired ? '' : 'hidden'} rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-700" role="alert">
+                  <div class="font-extrabold mb-1"><i class="fa-solid fa-clock-rotate-left mr-1"></i>This payment has expired</div>
+                  <p class="mb-2">Get a fresh QR code to continue.</p>
+                  <button type="button" onclick="reissueApiPayment()" class="px-3 py-2 rounded-lg bg-cwRed hover:bg-cwRedDark text-white text-xs font-bold">Get a new QR code</button>
+                </div>
+                <div>
+                  <label for="pay-txn" class="block text-xs font-bold text-slate-700 mb-1">Transaction ID *</label>
+                  <input id="pay-txn" class="${inp}" required placeholder="From your banking app receipt" autocomplete="off" ${expired ? 'disabled' : ''} />
+                  <p id="pay-api-error" class="text-xs text-red-600 mt-1.5 hidden" role="alert"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="pay-foot grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-2">
+            <button type="button" onclick="closePayModal()" class="hidden sm:block px-5 py-3 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50">Cancel</button>
+            <button type="submit" id="pay-api-confirm" ${expired ? 'disabled' : ''} class="w-full py-3 rounded-xl bg-cwRed hover:bg-cwRedDark disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-sm transition">I have paid $${amount.toFixed(2)} • Unlock resume</button>
+          </div>
+        </form>`);
+      startApiPayTimer(purchase, payment);
+    }
+    function updateApiPayTimerUI() {
+      if (!apiPayState) return;
+      const ms = apiRemaining(apiPayState.expiresAt);
+      const expEl = document.getElementById('pay-api-expiry');
+      if (expEl) expEl.textContent = apiExpiryText(apiPayState.expiresAt);
+      if (ms != null && ms <= 0) markApiPaymentExpired();
+    }
+    function startApiPayTimer(purchase, payment) {
+      clearApiPayTimer();
+      if (!apiPayState || apiPayState.expired) return;
+      const status = apiPaymentStatus(payment, purchase);
+      if (status !== 'PENDING') return;
+      if (apiRemaining(apiPayState.expiresAt) == null) return;
+      apiPayTimer = setInterval(updateApiPayTimerUI, 1000);
+    }
+    function markApiPaymentExpired() {
+      clearApiPayTimer();
+      if (apiPayState) { apiPayState.expired = true; apiPayState.status = 'EXPIRED'; }
+      const statusEl = document.getElementById('pay-api-status');
+      if (statusEl) { statusEl.textContent = apiStatusLabel('EXPIRED'); statusEl.className = 'font-extrabold text-red-600'; }
+      const expEl = document.getElementById('pay-api-expiry');
+      if (expEl) expEl.textContent = 'Expired';
+      const box = document.getElementById('pay-api-expired-box');
+      if (box) box.classList.remove('hidden');
+      const txn = document.getElementById('pay-txn');
+      if (txn) { txn.disabled = true; txn.removeAttribute('required'); }
+      const confirmBtn = document.getElementById('pay-api-confirm');
+      if (confirmBtn) confirmBtn.disabled = true;
+      const qr = document.querySelector('#pay-body .pay-qr');
+      if (qr) { qr.setAttribute('aria-hidden', 'true'); qr.classList.add('opacity-40'); }
+    }
+    function copyApiPayRef() {
+      const text = apiPayState && apiPayState.reference;
+      if (!text) return;
+      try { navigator.clipboard.writeText(text); showToast('Payment reference copied'); }
+      catch (err) { showToast('Could not copy the payment reference'); }
+    }
+    async function openApiPayModal(r) {
+      const bridge = apiBridge();
+      if (!bridge) { showToast('Payments are not available right now'); return; }
+      clearApiPayTimer();
+      payingResumeId = r.id;
+      apiPayState = { resumeId: r.id, resolved: false };
+      renderApiPayLoading(r);
+      closeResumeDetails();
+      try {
+        const quote = await loadApiQuote(r.id);
+        if (!quote) { renderApiPayError(r, 'Could not load the resume price. Please try again.'); return; }
+        if (quote.hasPurchased) {
+          await bridge.syncPurchases().catch(() => {});
+          closePayModal();
+          refreshTalentViews();
+          showToast('This resume is already unlocked');
+          viewResumeDetails(r.id);
+          return;
+        }
+        apiPayState = { resumeId: r.id, quote, resolved: false };
+        if (Number(quote.freeUnlocksLeft) > 0) { renderApiFreePay(r, quote); return; }
+        renderApiPayLoading(r, 'Creating your KHQR payment…');
+        const result = await bridge.createKhqr(r.id);
+        const purchase = result.purchase;
+        const payment = result.payment;
+        const status = apiPaymentStatus(payment, purchase) || 'PENDING';
+        if (status === 'PAID') {
+          await bridge.syncPurchases().catch(() => {});
+          closePayModal();
+          refreshTalentViews();
+          showToast('This resume is already unlocked');
+          viewResumeDetails(r.id);
+          return;
+        }
+        apiPayState = {
+          resumeId: r.id, quote, purchaseId: purchase.id, purchase, payment,
+          reference: payment.reference || purchase.paymentRef || '',
+          expiresAt: payment.expiresAt || purchase.paymentExpiresAt || null,
+          status, amount: Number(payment.amount || quote.total || purchase.amount || 0),
+          expired: false, resolved: false,
+        };
+        renderApiKhqrPay(r, quote, purchase, payment);
+        await bridge.syncPurchases().catch(() => {});
+      } catch (err) {
+        renderApiPayError(r, apiErrorText(err, 'Could not start the payment. Please try again.'));
+      }
+    }
+    async function reissueApiPayment() {
+      const state = apiPayState;
+      const bridge = apiBridge();
+      if (!state || !bridge) return;
+      const r = resumes.find(x => x.id === state.resumeId);
+      if (!r) return;
+      clearApiPayTimer();
+      renderApiPayLoading(r, 'Creating a fresh QR code…');
+      try {
+        const result = await bridge.createKhqr(r.id);
+        const purchase = result.purchase;
+        const payment = result.payment;
+        const status = apiPaymentStatus(payment, purchase) || 'PENDING';
+        if (status === 'PAID') {
+          await bridge.syncPurchases().catch(() => {});
+          closePayModal();
+          refreshTalentViews();
+          showToast('This resume is already unlocked');
+          viewResumeDetails(r.id);
+          return;
+        }
+        apiPayState = {
+          resumeId: r.id, quote: state.quote, purchaseId: purchase.id, purchase, payment,
+          reference: payment.reference || purchase.paymentRef || '',
+          expiresAt: payment.expiresAt || purchase.paymentExpiresAt || null,
+          status, amount: Number(payment.amount || (state.quote && state.quote.total) || purchase.amount || 0),
+          expired: false, resolved: false,
+        };
+        renderApiKhqrPay(r, state.quote, purchase, payment);
+        await bridge.syncPurchases().catch(() => {});
+      } catch (err) {
+        renderApiPayError(r, apiErrorText(err, 'Could not create a new QR code. Please try again.'));
+      }
+    }
+    async function confirmApiPayment(e) {
+      e.preventDefault();
+      const state = apiPayState;
+      const bridge = apiBridge();
+      if (!state || !bridge) return;
+      const r = resumes.find(x => x.id === state.resumeId);
+      const txnInput = document.getElementById('pay-txn');
+      const txn = txnInput ? txnInput.value.trim() : '';
+      const errorEl = document.getElementById('pay-api-error');
+      const confirmBtn = document.getElementById('pay-api-confirm');
+      const showErr = msg => { if (errorEl) { errorEl.textContent = msg; errorEl.classList.remove('hidden'); } else showToast(msg); };
+      const remaining = apiRemaining(state.expiresAt);
+      if (state.expired || (remaining != null && remaining <= 0)) {
+        markApiPaymentExpired();
+        showErr('This payment expired. Get a new QR code to try again.');
+        return;
+      }
+      if (txn.length < 4) {
+        showErr('Enter the transaction ID from your payment receipt');
+        if (txnInput) txnInput.focus();
+        return;
+      }
+      if (confirmBtn) {
+        confirmBtn.disabled = true;
+        confirmBtn.dataset.idleHtml = confirmBtn.innerHTML;
+        confirmBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Confirming…';
+      }
+      if (errorEl) errorEl.classList.add('hidden');
+      try {
+        await bridge.confirmPurchase(state.purchaseId, txn);
+        state.resolved = true;
+        clearApiPayTimer();
+        await bridge.syncPurchases().catch(() => {});
+        const amount = Number(state.amount || (r ? resumePrice(r) : 0));
+        closePayModal();
+        refreshTalentViews();
+        showToast(`Resume unlocked • $${amount.toFixed(2)} paid via KHQR`);
+        if (r) viewResumeDetails(r.id);
+      } catch (err) {
+        if (err && err.code === 'PAYMENT_EXPIRED') {
+          markApiPaymentExpired();
+          showErr(apiErrorText(err, 'This payment expired. Get a new QR code to try again.'));
+        } else {
+          showErr(apiErrorText(err, 'Could not confirm this payment. Please try again.'));
+          if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.innerHTML = confirmBtn.dataset.idleHtml || 'Unlock resume';
+          }
+        }
+      }
+    }
+    async function confirmApiFreeUnlock() {
+      const state = apiPayState;
+      const bridge = apiBridge();
+      if (!state || !bridge) return;
+      const r = resumes.find(x => x.id === state.resumeId);
+      if (!r) return;
+      const btn = document.getElementById('pay-api-action');
+      const errEl = document.getElementById('pay-api-error');
+      if (btn) { btn.disabled = true; btn.dataset.idleHtml = btn.innerHTML; btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Unlocking…'; }
+      if (errEl) errEl.classList.add('hidden');
+      try {
+        const result = await bridge.createFreePurchase(r.id);
+        const left = result.freeUnlocksLeft;
+        await bridge.syncPurchases().catch(() => {});
+        closePayModal();
+        refreshTalentViews();
+        showToast(`Resume unlocked free • ${left} free unlock${left === 1 ? '' : 's'} left`);
+        try { renderPromo(); } catch (e) {}
+        viewResumeDetails(r.id);
+      } catch (err) {
+        const msg = apiErrorText(err, 'Could not use the free unlock. Please try again.');
+        if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); } else showToast(msg);
+        if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.idleHtml || 'Use 1 free unlock'; }
+      }
+    }
 
     function priceBadgeHtml(r) {
       return hasPurchased(r)
@@ -56,6 +473,7 @@
     function openPayModal(id) {
       if (!isEmployer()) { openAuthModal('login', 'employer'); showToast('Log in with an Employer account to buy resumes'); return; }
       const r = resumes.find(x => x.id === id); if (!r) return;
+      if (isApiResume(id)) { openApiPayModal(r); return; }
       if (hasPurchased(r)) { viewResumeDetails(id); return; }
       payingResumeId = id;
       const info = resumePriceInfo(r);
@@ -139,6 +557,8 @@
       const m = document.getElementById('pay-modal'); m.classList.remove('hidden'); m.classList.add('flex');
     }
     function closePayModal() {
+      clearApiPayTimer();
+      apiPayState = null;
       const m = document.getElementById('pay-modal'); m.classList.add('hidden'); m.classList.remove('flex');
       payingResumeId = null;
     }
@@ -202,7 +622,10 @@
 
     function renderLockedResume(r) {
       const info = resumePriceInfo(r), th = themeOf(r);
-      const price = '$' + info.total.toFixed(2);
+      const quote = apiQuoteCache[r.id];
+      const total = quote ? Number(quote.total) : info.total;
+      const price = '$' + total.toFixed(2);
+      if (isApiResume(r.id) && !quote) setTimeout(() => preloadOpenDetailQuote(r.id), 0);
       const exp = r.experience || [], edu = r.education || [], certs = r.certs || [];
       const comp = String(r.skills || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean);
       const langs = String(r.languages || '').split(/[,;|\/·]|\band\b/i).map(x => x.trim()).filter(Boolean);
@@ -337,6 +760,8 @@
       const own = rdIsOwner(r), adm = rdIsAdmin(), full = own || adm;
       if (!isEmployer() && !full) { openAuthModal('login', 'employer'); return; }
       if (!r) return;
+      lastDetailResumeId = id;
+      if (isApiResume(id) && !apiQuoteCache[id]) setTimeout(() => preloadOpenDetailQuote(id), 0);
       rdEnsureNav(id);
       if (!full && !hasPurchased(r)) { renderLockedResume(r); return; }
       const sel = full ? null : mySelection(id), hired = r.status === 'Hired';
@@ -360,8 +785,8 @@
       const hire = hired
         ? `<span class="${btn}bg-emerald-50 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-circle-check"></i> Hired${r.hiredBy ? ' by ' + esc(r.hiredBy) : ''}</span>`
         : sel
-          ? `<button onclick="toggleSelectResume('${id}'); viewResumeDetails('${id}')" class="${btn}bg-emerald-50 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-check"></i> Selected, undo</button>`
-          : `<button onclick="toggleSelectResume('${id}'); viewResumeDetails('${id}')" class="${btn}bg-cwRed hover:bg-cwRedDark text-white">Select to hire</button>`;
+          ? `<button onclick="toggleSelectResume('${id}')" aria-label="Remove ${esc(applicantName(r))} from your hiring list" aria-pressed="true" class="${btn}bg-emerald-50 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-check"></i> Selected, undo</button>`
+          : `<button onclick="toggleSelectResume('${id}')" aria-label="Select ${esc(applicantName(r))} to hire" aria-pressed="false" class="${btn}bg-cwRed hover:bg-cwRedDark text-white">Select to hire</button>`;
 
       // ---------- Responsive portfolio ----------
       const monthIdx = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
@@ -447,8 +872,8 @@
       const hire2 = hired
         ? `<span class="${btn2}bg-emerald-50 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-circle-check"></i> Hired${r.hiredBy ? ' by ' + esc(r.hiredBy) : ''}</span>`
         : sel
-          ? `<button onclick="toggleSelectResume('${id}'); viewResumeDetails('${id}')" class="${btn2}bg-emerald-50 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-check"></i> Selected, undo</button>`
-          : `<button onclick="toggleSelectResume('${id}'); viewResumeDetails('${id}')" class="${btn2}bg-cwRed hover:bg-cwRedDark text-white">Select to hire</button>`;
+          ? `<button onclick="toggleSelectResume('${id}')" aria-label="Remove ${esc(applicantName(r))} from your hiring list" aria-pressed="true" class="${btn2}bg-emerald-50 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-check"></i> Selected, undo</button>`
+          : `<button onclick="toggleSelectResume('${id}')" aria-label="Select ${esc(applicantName(r))} to hire" aria-pressed="false" class="${btn2}bg-cwRed hover:bg-cwRedDark text-white">Select to hire</button>`;
 
       document.getElementById('rd-card').classList.add('rd-wide');
       document.getElementById('rd-body').innerHTML = `

@@ -243,10 +243,10 @@
       const btn = 'px-3 py-2 rounded-xl text-xs font-bold transition ';
       let action;
       if (hired) action = `<span class="${btn}bg-emerald-50 text-emerald-700 border border-emerald-200"><i class="fa-solid fa-circle-check"></i> Hired${r.hiredBy ? ' by ' + esc(r.hiredBy) : ''}</span>`;
-      else if (isEmployer() && !hasPurchased(r)) action = `<button onclick="openPayModal('${r.id}')" class="${btn}bg-emerald-500 hover:bg-emerald-600 text-white"><i class="fa-solid fa-lock-open"></i> Unlock resume • ${freeUnlocksLeft() > 0 ? 'FREE' : '$' + resumePrice(r).toFixed(2)}</button>`;
+      else if (isEmployer() && !hasPurchased(r)) action = `<button onclick="openPayModal('${r.id}')" aria-label="Unlock full resume for ${esc(applicantName(r))}" class="${btn}bg-emerald-500 hover:bg-emerald-600 text-white"><i class="fa-solid fa-lock-open"></i> Unlock resume • ${freeUnlocksLeft() > 0 ? 'FREE' : '$' + resumePrice(r).toFixed(2)}</button>`;
       else if (isEmployer()) action = sel
-        ? `<button onclick="toggleSelectResume('${r.id}')" class="${btn}bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-white"><i class="fa-solid fa-check"></i> Selected, undo</button>`
-        : `<button onclick="toggleSelectResume('${r.id}')" class="${btn}bg-cwRed hover:bg-cwRedDark text-white">Select to hire</button>`;
+        ? `<button onclick="toggleSelectResume('${r.id}')" aria-label="Remove ${esc(applicantName(r))} from your hiring list" aria-pressed="true" class="${btn}bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-white"><i class="fa-solid fa-check"></i> Selected, undo</button>`
+        : `<button onclick="toggleSelectResume('${r.id}')" aria-label="Select ${esc(applicantName(r))} to hire" aria-pressed="false" class="${btn}bg-cwRed hover:bg-cwRedDark text-white">Select to hire</button>`;
       else if (own) action = `<button onclick="openResumeModal('${r.id}')" class="${btn}bg-cwBlueLight text-cwBlue">Edit your resume</button>`;
       else if (currentUser) action = `<span class="${btn}bg-slate-100 text-slate-500">Only employers can hire</span>`;
       else action = `<button onclick="openAuthModal('login','employer')" class="${btn}border border-slate-300 text-slate-700 hover:border-cwRed hover:text-cwRed">Log in as employer to hire</button>`;
@@ -343,12 +343,46 @@
         : `<div class="col-span-full p-10 text-center rounded-2xl border border-dashed border-slate-300 text-sm text-slate-500">${bookmarkOnly ? 'No bookmarked profiles match. Tap the bookmark icon on a profile to save it here.' : 'No published resumes match your search. Clear the filters or check back soon.'}</div>`;
     }
 
-    function toggleSelectResume(id) {
+    const selectionBusy = new Set();
+    function refreshOpenResumeDetail(id) {
+      const m = document.getElementById('resume-detail-modal');
+      if (m && !m.classList.contains('hidden') && typeof viewResumeDetails === 'function') viewResumeDetails(id);
+    }
+
+    async function toggleSelectResume(id) {
       if (!isEmployer()) { openAuthModal('login', 'employer'); return; }
       const r = resumes.find(x => x.id === id);
       if (!r || r.status === 'Hired') return;
+      if (selectionBusy.has(id)) return;
       const existing = mySelection(id);
       if (!existing && !hasPurchased(r)) { openPayModal(id); return; }
+      const bridge = window.cwErdBridge;
+      if (bridge && bridge.isApiResumeId(id)) {
+        selectionBusy.add(id);
+        try {
+          const result = await bridge.toggleSelection({
+            resumeId: id,
+            selectionId: existing ? existing.id : null,
+            score: existing ? null : Math.floor(85 + Math.random() * 14),
+          });
+          if (result && result.outcome === 'needs-unlock') { openPayModal(id); return; }
+          if (!result || result.outcome === 'error') {
+            showToast((result && result.message) || 'Could not update your hiring list');
+            return;
+          }
+          await bridge.syncSelections();
+          showToast(result.outcome === 'selected'
+            ? `${applicantName(r)} selected. Added to your hiring pipeline.`
+            : `Removed ${applicantName(r)} from your hiring list`);
+          refreshTalentViews();
+          refreshOpenResumeDetail(id);
+        } catch (err) {
+          showToast(bridge.errorMessage ? bridge.errorMessage(err) : 'Could not update your hiring list');
+        } finally {
+          selectionBusy.delete(id);
+        }
+        return;
+      }
       if (existing) {
         selections = selections.filter(s => s !== existing);
         atsCandidates = atsCandidates.filter(c => c.resumeId !== id || c.stage === 'Hired');
@@ -363,6 +397,7 @@
       saveToStorage(STORAGE_KEYS.ATS, atsCandidates);
       renderAtsPipeline();
       refreshTalentViews();
+      refreshOpenResumeDetail(id);
     }
 
     function syncHireFromPipeline(c) {
@@ -370,7 +405,17 @@
       const r = resumes.find(x => x.id === c.resumeId);
       if (r) { r.status = 'Hired'; r.hiredBy = isEmployer() ? currentUser.company : 'Clickworker Co., Ltd.'; }
       const s = selections.find(x => x.resumeId === c.resumeId);
-      if (s) s.status = 'Hired';
+      if (s) {
+        s.status = 'Hired';
+        const bridge = window.cwErdBridge;
+        if (bridge && bridge.isApiResumeId(c.resumeId) && s.id) {
+          bridge.hireSelection(s.id).then(result => {
+            if (result && result.outcome === 'needs-unlock') showToast(result.message || 'Unlock this resume before marking it hired.');
+            else if (result && result.outcome === 'error') showToast(result.message || 'Could not mark this candidate as hired.');
+            else if (bridge.syncSelections) bridge.syncSelections().catch(() => {});
+          }).catch(() => showToast('Could not mark this candidate as hired.'));
+        }
+      }
       saveResumes();
       refreshTalentViews();
     }

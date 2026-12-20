@@ -14,6 +14,17 @@
           // generated sample rows are rebuilt on every load, so only real data is stored
           value = value.filter(x => !x.gen).map(x => { if (x.gen_photo) { const c = { ...x }; delete c.photo; delete c.gen_photo; return c; } return x; });
         }
+        // API-backed rows live in the read-only snapshot, never in localStorage.
+        if (key === STORAGE_KEYS.SELECTIONS && Array.isArray(value)) {
+          const apiIds = new Set(apiSelectionsSnapshot.map(x => x && x.id));
+          localSelections = value.filter(x => x && !apiIds.has(x.id));
+          value = localSelections;
+        }
+        if (key === STORAGE_KEYS.PURCHASES && Array.isArray(value)) {
+          const apiIds = new Set(apiPurchasesSnapshot.map(x => x && x.id));
+          localPurchases = value.filter(x => x && !apiIds.has(x.id));
+          value = localPurchases;
+        }
         localStorage.setItem(key, JSON.stringify(value));
       } catch (err) {
         // Ignore storage quota errors
@@ -41,7 +52,34 @@
       myApplications = Array.isArray(payload && payload.applications) ? payload.applications : [];
     }
     let resumes = loadFromStorage(STORAGE_KEYS.RESUMES, defaultResumes);
-    let selections = loadFromStorage(STORAGE_KEYS.SELECTIONS, []);
+    // Selections and purchases keep legacy localStorage rows for generated resume
+    // IDs and merge API-mapped read-only snapshots (ERD bridge) on top.
+    let localSelections = loadFromStorage(STORAGE_KEYS.SELECTIONS, []);
+    let localPurchases = loadFromStorage(STORAGE_KEYS.PURCHASES, []);
+    let apiSelectionsSnapshot = [];
+    let apiPurchasesSnapshot = [];
+    let selections = localSelections;
+    let purchases = localPurchases;
+
+    function cwMergeErdSnapshot(apiRows, localRows) {
+      const apiIds = new Set(apiRows.map(x => x && x.id));
+      return [...apiRows, ...localRows.filter(x => x && !apiIds.has(x.id))];
+    }
+    // Called by the React ERD bridge with API-mapped read-only snapshots.
+    function cwApplySelectionsSnapshot(payload) {
+      apiSelectionsSnapshot = Array.isArray(payload && payload.selections) ? payload.selections : [];
+      selections = cwMergeErdSnapshot(apiSelectionsSnapshot, localSelections);
+      cwOnErdSnapshotApplied('selections');
+    }
+    function cwApplyPurchasesSnapshot(payload) {
+      apiPurchasesSnapshot = Array.isArray(payload && payload.purchases) ? payload.purchases : [];
+      purchases = cwMergeErdSnapshot(apiPurchasesSnapshot, localPurchases);
+      cwOnErdSnapshotApplied('purchases');
+    }
+    function cwOnErdSnapshotApplied(kind) {
+      if (typeof renderTalentBoard === 'function') renderTalentBoard();
+      if (typeof renderAtsPipeline === 'function') renderAtsPipeline();
+    }
     let bookmarks = loadFromStorage(STORAGE_KEYS.BOOKMARKS, []);   // [{ employerId, resumeId }]
     let bookmarkOnly = false;
     let editingResumeId = null;

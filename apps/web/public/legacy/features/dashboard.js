@@ -39,7 +39,7 @@
   const dstr = x => { const t = tsOf(x); return t ? new Date(t).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }) : '—'; };
   const nameOf = u => !u ? '—' : u.role === 'employer' ? (u.company || u.contactName) : u.name;
   const uById = id => users.find(u => u.id === id);
-  const paidP = p => p.status !== 'Refunded' && !p.free && p.amount > 0;
+  const paidP = p => p.status !== 'Refunded' && p.status !== 'Pending' && !p.free && p.amount > 0;
   const rById = id => resumes.find(r => r.id === id);
   const btn = (label, js, cls) => `<button onclick="${js}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${cls || 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">${label}</button>`;
   const arm = (key, label, js) => D.arm === key ? btn('Confirm?', js, 'bg-red-600 text-white') : btn(label, `DASH.arm('${key}')`, 'bg-red-50 hover:bg-red-100 text-red-700');
