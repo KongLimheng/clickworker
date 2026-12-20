@@ -5,7 +5,7 @@ declare global {
   interface Window {
     showToast?: (message: string) => void;
     openAuthModal?: (mode?: string, role?: string) => void;
-    openResumeModal?: () => void;
+    openResumeModal?: (id?: string | null) => void;
     openJobModal?: (id: string, keepNav?: boolean) => void;
     openJobSplit?: (id: string) => void;
     openCompany?: (id: string) => void;

@@ -1,6 +1,157 @@
+import { useEffect, useRef, useState } from 'react';
+
 import { inline } from '../legacy/inline';
+import { AVAILABILITY_PRESETS, isAvailabilityPreset, normalizeAvailability } from '../resume/availability';
+import { normalizeCvTemplate } from '../resume/cvTemplates';
+import { notifyResumeChanged } from '../resume/events';
+import { validateCambodianPhone } from '../resume/phone';
+import { normalizeProvinces } from '../resume/provinces';
+import { normalizeReferenceRows, referencesToFormRows, validateReferences } from '../resume/references';
+import type { CvTemplateId, ResumeFormBridge, ResumeReferenceForm } from '../resume/types';
+import CoverImageField from './resume/CoverImageField';
+import CvStudio from './resume/CvStudio';
+import ProvincesPicker from './resume/ProvincesPicker';
+import ReferencesEditor from './resume/ReferencesEditor';
 
 export default function ResumeModal() {
+  const [provinces, setProvinces] = useState<string[]>([]);
+  const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const [references, setReferences] = useState<ResumeReferenceForm[]>([]);
+  const [cvTemplate, setCvTemplate] = useState<CvTemplateId>('slate');
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [availabilityValue, setAvailabilityValue] = useState('');
+  const [currentResumeId, setCurrentResumeId] = useState<string | null>(null);
+  const refKey = useRef(0);
+  const provincesRef = useRef<string[]>([]);
+  const coverUrlRef = useRef<string | null>(null);
+  const referencesRef = useRef<ResumeReferenceForm[]>([]);
+  const cvTemplateRef = useRef<CvTemplateId>('slate');
+
+  const updateProvinces = (next: string[]) => {
+    const normalized = normalizeProvinces(next);
+    provincesRef.current = normalized;
+    setProvinces(normalized);
+    notifyResumeChanged();
+  };
+
+  const updateCoverUrl = (next: string | null) => {
+    const normalized = next && next.trim() ? next.trim() : null;
+    coverUrlRef.current = normalized;
+    setCoverUrl(normalized);
+    notifyResumeChanged();
+  };
+
+  const updateReferences = (next: ResumeReferenceForm[]) => {
+    referencesRef.current = next;
+    setReferences(next);
+    notifyResumeChanged();
+  };
+
+  const updateTemplate = (next: CvTemplateId) => {
+    const normalized = normalizeCvTemplate(next);
+    cvTemplateRef.current = normalized;
+    setCvTemplate(normalized);
+    notifyResumeChanged();
+  };
+
+  const chooseAvailabilityPreset = (value: string) => {
+    const input = document.getElementById('rs-avail') as HTMLInputElement | null;
+    const next = normalizeAvailability(value);
+    if (input) {
+      input.value = next;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    }
+    setAvailabilityValue(next);
+  };
+
+  useEffect(() => {
+    const collect = () => ({
+      provinces: normalizeProvinces(provincesRef.current),
+      coverUrl: coverUrlRef.current,
+      references: normalizeReferenceRows(referencesRef.current),
+      cvTemplate: normalizeCvTemplate(cvTemplateRef.current),
+    });
+
+    const validate = (): boolean => {
+      const phone = document.getElementById('rs-phone') as HTMLInputElement | null;
+      const phoneResult = validateCambodianPhone(phone?.value ?? '');
+      setPhoneError(phoneResult.error);
+      if (!phoneResult.valid) {
+        phone?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        phone?.focus({ preventScroll: true });
+        window.showToast?.(phoneResult.error ?? 'Enter a valid phone number.');
+        return false;
+      }
+      const referenceError = validateReferences(referencesRef.current);
+      if (referenceError) {
+        const input = document.getElementById(
+          `rs-ref-${referenceError.index}-name`,
+        ) as HTMLInputElement | null;
+        input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        input?.focus({ preventScroll: true });
+        window.showToast?.(`Reference ${referenceError.index + 1}: ${referenceError.message}`);
+        return false;
+      }
+      return true;
+    };
+
+    const bridge: ResumeFormBridge = {
+      load(resume) {
+        refKey.current += 1;
+        const nextProvinces = normalizeProvinces(resume?.provinces ?? []);
+        const nextCover =
+          typeof resume?.coverUrl === 'string' && resume.coverUrl.trim() ? resume.coverUrl.trim() : null;
+        const nextReferences = referencesToFormRows(resume?.references, `ref-${refKey.current}`);
+        const nextTemplate = normalizeCvTemplate(resume?.cvTemplate);
+        provincesRef.current = nextProvinces;
+        coverUrlRef.current = nextCover;
+        referencesRef.current = nextReferences;
+        cvTemplateRef.current = nextTemplate;
+        setProvinces(nextProvinces);
+        setCoverUrl(nextCover);
+        setReferences(nextReferences);
+        setCvTemplate(nextTemplate);
+        setCurrentResumeId(typeof resume?.id === 'string' && resume.id ? resume.id : null);
+        const phone = document.getElementById('rs-phone') as HTMLInputElement | null;
+        setPhoneError(validateCambodianPhone(phone?.value ?? resume?.phone ?? '').error);
+        const availability = document.getElementById('rs-avail') as HTMLInputElement | null;
+        setAvailabilityValue(normalizeAvailability(availability?.value ?? resume?.availability ?? ''));
+        notifyResumeChanged();
+      },
+      collect,
+      validate,
+      getState: collect,
+    };
+
+    window.cwResumeForm = bridge;
+    return () => {
+      if (window.cwResumeForm === bridge) delete window.cwResumeForm;
+    };
+  }, []);
+
+  useEffect(() => {
+    const phone = document.getElementById('rs-phone') as HTMLInputElement | null;
+    const availability = document.getElementById('rs-avail') as HTMLInputElement | null;
+    if (!phone) return undefined;
+    const checkPhone = () => setPhoneError(validateCambodianPhone(phone.value).error);
+    const syncAvailability = () => setAvailabilityValue(normalizeAvailability(availability?.value ?? ''));
+    phone.addEventListener('input', checkPhone);
+    phone.addEventListener('blur', checkPhone);
+    availability?.addEventListener('input', syncAvailability);
+    availability?.addEventListener('change', syncAvailability);
+    return () => {
+      phone.removeEventListener('input', checkPhone);
+      phone.removeEventListener('blur', checkPhone);
+      availability?.removeEventListener('input', syncAvailability);
+      availability?.removeEventListener('change', syncAvailability);
+    };
+  }, []);
+
+  const cvRefreshKey = `${provinces.join('|')}#${coverUrl ?? ''}#${references
+    .map((row) => `${row.key}:${row.name}:${row.position}:${row.phone}:${row.email}`)
+    .join('|')}#${cvTemplate}`;
+
   return (
     <div
       id="resume-modal"
@@ -65,6 +216,7 @@ export default function ResumeModal() {
               />
             </div>
           </div>
+          <CoverImageField coverUrl={coverUrl} onChange={updateCoverUrl} />
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">{"Applicant's name *"}</label>
             <input
@@ -194,6 +346,7 @@ export default function ResumeModal() {
               />
             </div>
           </div>
+          <ProvincesPicker selected={provinces} onChange={updateProvinces} />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Key skills *</label>
@@ -290,6 +443,7 @@ export default function ResumeModal() {
               </div>
               <div id="rs-cert-list" className="space-y-3" />
             </div>
+            <ReferencesEditor rows={references} onChange={updateReferences} />
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">{'Systems & tools'}</label>
               <textarea
@@ -308,11 +462,20 @@ export default function ResumeModal() {
                   inputMode="tel"
                   autoComplete="tel"
                   placeholder="e.g. +855 12 345 678"
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cwBlue"
+                  aria-invalid={phoneError ? 'true' : undefined}
+                  aria-describedby={phoneError ? 'rs-phone-hint rs-phone-error' : 'rs-phone-hint'}
+                  className={`w-full px-3 py-2 rounded-xl border text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cwBlue ${
+                    phoneError ? 'border-cwRed' : 'border-slate-300'
+                  }`}
                 />
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p id="rs-phone-hint" className="text-[10px] text-slate-400 mt-1">
                   Shown to employers after they unlock your resume.
                 </p>
+                {phoneError ? (
+                  <p id="rs-phone-error" role="alert" className="text-[11px] font-semibold text-cwRed mt-1">
+                    {phoneError}
+                  </p>
+                ) : null}
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Email</label>
@@ -331,6 +494,26 @@ export default function ResumeModal() {
                   placeholder="Available immediately"
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cwBlue"
                 />
+                <div className="mt-1.5 flex flex-wrap gap-1" role="group" aria-label="Availability presets">
+                  {AVAILABILITY_PRESETS.map((preset) => {
+                    const active = isAvailabilityPreset(availabilityValue, preset);
+                    return (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => chooseAvailabilityPreset(preset.value)}
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-bold transition focus:outline-none focus:ring-2 focus:ring-cwBlue ${
+                          active
+                            ? 'border-cwBlue bg-cwBlueLight text-cwBlue'
+                            : 'border-slate-200 bg-white text-slate-500 hover:border-cwBlue hover:text-cwBlue'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Telegram</label>
@@ -350,6 +533,12 @@ export default function ResumeModal() {
               </div>
             </div>
           </div>
+          <CvStudio
+            template={cvTemplate}
+            onTemplateChange={updateTemplate}
+            resumeId={currentResumeId}
+            refreshKey={cvRefreshKey}
+          />
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">
               Other background notes (optional)

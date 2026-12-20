@@ -13,6 +13,7 @@
     const SKILL_WORDS = ['AutoCAD', 'Civil 3D', 'Revit', 'SketchUp', 'Photoshop', 'Illustrator', 'Canva', 'Excel', 'MS Word', 'PowerPoint', 'SQL', 'Python', 'JavaScript', 'Facebook Ads', 'Google Ads', 'SEO', 'Content Writing', 'Video Editing', 'Accounting', 'QuickBooks', 'Customer Service', 'Negotiation', 'Project Management', 'Scheduling', 'Front Desk', 'Coaching', 'Personal Training', 'Site Supervision'];
     const LANG_WORDS = ['Khmer', 'English', 'Chinese', 'Thai', 'Vietnamese', 'Japanese', 'Korean', 'French'];
     const PLACE_WORDS = ['Phnom Penh', 'Siem Reap', 'Battambang', 'Sihanoukville', 'Kampot', 'Kandal', 'Kampong Cham'];
+    const PROVINCE_WORDS = ['Banteay Meanchey', 'Battambang', 'Kampong Cham', 'Kampong Chhnang', 'Kampong Speu', 'Kampong Thom', 'Kampot', 'Kandal', 'Kep', 'Koh Kong', 'Kratie', 'Mondulkiri', 'Oddar Meanchey', 'Pailin', 'Phnom Penh', 'Preah Sihanouk', 'Preah Vihear', 'Prey Veng', 'Pursat', 'Ratanakiri', 'Siem Reap', 'Stung Treng', 'Svay Rieng', 'Takeo', 'Tboung Khmum'];
     const HEAD_RE = /^(summary|professional summary|profile|objective|career objective|about me|skills?|key skills|technical skills|languages?|education|experience|work experience|employment history|certifications?|projects?|references?|contact|contact details|professional profile|career highlights|key competencies|professional experience|certifications? (?:&|and) training|additional information|(?:hr )?systems (?:&|and) tools)\s*:?$/i;
 
     const STOP_INLINE = /^(languages?|salary|expected salary|phone|email|address|skills?|education|experience|summary|profile|objective|references?)\s*:/i;
@@ -65,7 +66,8 @@
       const salary = salLine ? (salLine.match(/\$\s?\d[\d,]*\+?(?:\s*(?:-|–|to)\s*\$?\s?\d[\d,]*)?/) || [''])[0] + (/per month|monthly|\/\s*month/i.test(salLine) ? ' / month' : '') : '';
 
       const st = parseTemplateSections(lines, flat);
-      return { headline, category, workType, salary, location, years, skills, languages: langs, summary, background: (st.experience.length || st.education.length) ? '' : bg, phone, email, ...st };
+      const provinces = PROVINCE_WORDS.filter(p => lower.includes(p.toLowerCase()));
+      return { headline, category, workType, salary, location, provinces, years, skills, languages: langs, summary, background: (st.experience.length || st.education.length) ? '' : bg, phone, email, ...st };
     }
 
     // Reads the sections of the resume template: experience, education, certifications, highlights, tools
@@ -112,7 +114,16 @@
       const telegram = (flat.match(/telegram:?\s*(@[\w]+)/i) || ['', ''])[1];
       const linkedin = (flat.match(/linkedin\.com\/in\/[\w-]+/i) || [''])[0];
       const availability = (flat.match(/availability:?\s*([^\n]+)/i) || ['', ''])[1];
-      return { experience, education, certs, highlights, tools, telegram, linkedin, availability };
+      const referenceLines = resumeSection(lines, 'references?').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 10);
+      const references = referenceLines.map(line => {
+        const email = (line.match(/[\w.+-]+@[\w-]+\.[\w.-]+/) || [''])[0];
+        const phone = (line.match(/(?:\+?855|0)[\s-]?\d{2}[\s-]?\d{3}[\s-]?\d{3,4}/) || [''])[0];
+        const rest = line.replace(email, '').replace(phone, '').replace(/[|,;]+$/, '').trim();
+        const parts = rest.split(/\s*[|,]\s*/).map(x => x.trim()).filter(Boolean);
+        const name = parts.shift() || '';
+        return { name, position: parts.join(', '), phone, email };
+      }).filter(ref => ref.name || ref.phone || ref.email);
+      return { experience, education, certs, highlights, tools, telegram, linkedin, availability, references };
     }
 
     function cleanResume(d) {
@@ -128,6 +139,9 @@
         summary: s(d.summary, 600) || 'Imported resume. Please add a short professional summary.',
         background: s(d.background, 600), phone: s(d.phone, 30), email: s(d.email, 80),
         highlights: s(d.highlights, 800), tools: s(d.tools, 600), availability: s(d.availability, 60), telegram: s(d.telegram, 40), linkedin: s(d.linkedin, 80),
+        provinces: Array.isArray(d.provinces) ? d.provinces.map(x => s(x, 80)).filter(Boolean).slice(0, 25) : [],
+        coverUrl: null, cvTemplate: 'slate',
+        references: rowsOf(d.references, ['name', 'position', 'phone', 'email']),
         experience: rowsOf(d.experience, ['title', 'company', 'period', 'location', 'duties', 'wins']),
         education: rowsOf(d.education, ['degree', 'institution', 'year']),
         certs: rowsOf(d.certs, ['program', 'issuer', 'year'])
