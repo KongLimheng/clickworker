@@ -32,6 +32,7 @@ import {
   JobApplicationsResponseSchema,
   type JobListQuerySchema,
   JobListSchema,
+  type LinkFileRequestSchema,
   JobResponseSchema,
   KhqrPurchaseResponseSchema,
   MetaSchema,
@@ -325,6 +326,10 @@ export class ClickworkerApi {
     quote: (id: string) => this.get(`/resumes/${id}/quote`, ResumeQuoteResponseSchema),
     bookmark: (id: string) => this.post(`/resumes/${id}/bookmark`, z.void()),
     unbookmark: (id: string) => this.delete(`/resumes/${id}/bookmark`, z.void()),
+    linkFile: (id: string, payload: z.input<typeof LinkFileRequestSchema>) =>
+      this.post(`/resumes/${id}/files`, UploadResponseSchema, payload),
+    unlinkFile: (id: string, fileId: string) =>
+      this.delete(`/resumes/${id}/files/${encodeURIComponent(fileId)}`, z.void()),
   };
 
   readonly applications = {

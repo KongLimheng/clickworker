@@ -61,6 +61,36 @@
       renderResumeFiles();
     }
 
+    // ---- CV Studio integration ----
+    // Adds a generated PDF to the pending attachment list; it uploads and links when the resume is saved.
+    function attachCvStudioPdf(file) {
+      const id = `F-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      pendingFiles.set(id, file);
+      resumeFilesDraft.push({ id, name: file.name, type: file.type || 'application/pdf', size: file.size, kind: 'CV', generated: true });
+      renderResumeFiles();
+      if (typeof rsUpdateComplete === 'function') rsUpdateComplete();
+      window.dispatchEvent(new Event('cw-resume-changed'));
+    }
+
+    // Records a CV Studio file that was already uploaded and linked through the API.
+    function addResumeFileFromServer(file) {
+      const kind = file.kind === 'CV' ? 'CV' : 'Other';
+      const meta = { id: file.id, name: file.name, type: file.mimeType, size: file.size, kind, serverFile: true, url: file.url };
+      const existing = resumeFilesDraft.find(f => f.id === file.id);
+      if (existing) Object.assign(existing, meta); else resumeFilesDraft.push({ ...meta });
+      if (!resumeFilesOriginal.includes(file.id)) resumeFilesOriginal.push(file.id);
+      renderResumeFiles();
+      const row = editingResumeId && resumes.find(x => x.id === editingResumeId);
+      if (row) {
+        row.attachments = [...(row.attachments || []).filter(a => a && a.id !== file.id), { ...meta }];
+        row.updatedAt = Date.now();
+        saveResumes();
+        refreshTalentViews();
+      }
+      if (typeof rsUpdateComplete === 'function') rsUpdateComplete();
+      window.dispatchEvent(new Event('cw-resume-changed'));
+    }
+
     function attachmentsHtml(r) {
       const files = r.attachments || [];
       if (!files.length) return '';
@@ -100,15 +130,21 @@
 
     // ---- Generate a PDF CV from the resume data ----
     // Standard PDF fonts only cover Latin text; characters outside that range (e.g. Khmer script) are left out.
-    function buildResumePdf(r) {
+    function buildResumePdf(r, templateId) {
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ unit: 'pt', format: 'a4' });
       const W = 595.28, H = 841.89, M = 42, CW = W - 2 * M;
       let y = 0, skipped = false;
-      const BLUE = [0, 102, 204], NAVY = [15, 23, 42], GREY = [100, 116, 139], TEXT = [51, 65, 85];
+      const THEMES = {
+        slate: { headerBg: [241, 245, 249], headerH: 112, name: [15, 23, 42], headline: [71, 85, 105], contact: [71, 85, 105], accent: [71, 85, 105], section: [51, 65, 85], line: [203, 213, 225], text: [51, 65, 85] },
+        navy: { headerBg: [15, 23, 42], headerH: 122, name: [255, 255, 255], headline: [147, 197, 253], contact: [226, 232, 240], accent: [0, 102, 204], section: [0, 102, 204], line: [0, 102, 204], text: [51, 65, 85] },
+        banner: { headerBg: [37, 99, 235], headerH: 118, name: [255, 255, 255], headline: [219, 234, 254], contact: [239, 246, 255], accent: [30, 64, 175], section: [30, 64, 175], line: [147, 197, 253], text: [51, 65, 85] }
+      };
+      const theme = THEMES[templateId] || THEMES.slate;
+      const NAVY = [15, 23, 42], GREY = theme.contact, TEXT = theme.text;
       const t = v => {
-        const raw = String(v == null ? '' : v).replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u25B8\u25AA\u25CF]/g, '•').replace(/\u00A0/g, ' ');
-        const out = raw.replace(/[^\n\u0020-\u007E\u00A1-\u00FF\u2013\u2014\u2022\u2026]/g, '');
+        const raw = String(v == null ? '' : v).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[▸▪●]/g, '•').replace(/ /g, ' ');
+        const out = raw.replace(/[^\n -~¡-ÿ–—•…]/g, '');
         if (out.replace(/\s/g, '').length < raw.replace(/\s/g, '').length) skipped = true;
         return out;
       };
@@ -126,12 +162,15 @@
         lines.forEach((line, i) => { ensure((size || 9.5) * 1.4); if (!i) doc.text('•', M + 4, y); doc.text(line, M + 16, y); y += (size || 9.5) * 1.4; });
       };
       const heading = title => {
-        ensure(40); y += 8; font(10.5, 'bold', BLUE); doc.text(title.toUpperCase(), M, y); y += 5;
-        doc.setDrawColor(...BLUE); doc.setLineWidth(1); doc.line(M, y, W - M, y); y += 14;
+        ensure(40); y += 8; font(10.5, 'bold', theme.section); doc.text(title.toUpperCase(), M, y); y += 5;
+        doc.setDrawColor(...theme.line); doc.setLineWidth(1); doc.line(M, y, W - M, y); y += 14;
       };
 
-      // Header band
-      doc.setFillColor(...NAVY); doc.rect(0, 0, W, 122, 'F');
+      // Header band (template-aware)
+      doc.setFillColor(...theme.headerBg); doc.rect(0, 0, W, theme.headerH, 'F');
+      if (templateId === 'banner') { doc.setFillColor(250, 204, 21); doc.rect(0, 0, 8, theme.headerH, 'F'); }
+      if (templateId === 'navy') { doc.setFillColor(...theme.accent); doc.rect(0, theme.headerH - 5, W, 5, 'F'); }
+      if (templateId === 'slate' || !templateId) { doc.setFillColor(...theme.line); doc.rect(0, theme.headerH - 2, W, 2, 'F'); }
       let textW = CW;
       if (r.photo && !r.gen_photo && /^data:image\/(png|jpe?g|webp)/i.test(r.photo)) {
         try {
@@ -139,13 +178,13 @@
           doc.addImage(r.photo, fmt, W - M - 86, 18, 86, 86); textW = CW - 100;
         } catch (e) { /* photo skipped */ }
       }
-      font(24, 'bold', [255, 255, 255]); doc.text(doc.splitTextToSize(t(r.applicantName || r.ownerName || 'Applicant'), textW)[0], M, 50);
-      font(12.5, 'bold', [147, 197, 253]); doc.text(doc.splitTextToSize(t(r.headline), textW)[0] || '', M, 70);
-      font(9, 'normal', [226, 232, 240]);
+      font(24, 'bold', theme.name); doc.text(doc.splitTextToSize(t(r.applicantName || r.ownerName || 'Applicant'), textW)[0], M, 50);
+      font(12.5, 'bold', theme.headline); doc.text(doc.splitTextToSize(t(r.headline), textW)[0] || '', M, 70);
+      font(9, 'normal', theme.contact);
       const c1 = [r.phone, r.email].filter(Boolean).map(t).join('   |   '), c2 = [r.telegram, r.linkedin, r.location].filter(Boolean).map(t).join('   |   ');
       if (c1) doc.text(doc.splitTextToSize(c1, textW)[0], M, 90);
       if (c2) doc.text(doc.splitTextToSize(c2, textW)[0], M, 104);
-      y = 122 + 18;
+      y = theme.headerH + 18;
 
       if (r.summary) { heading('Professional summary'); para(t(r.summary), 10, 'normal', TEXT, 0, 4); }
       const hl = L(r.highlights);
@@ -156,11 +195,11 @@
         exp.forEach(e => {
           ensure(44);
           if (e.title) para(t(e.title), 10.5, 'bold', NAVY, 0, 0);
-          if (e.company) para(t(e.company), 10, 'bold', BLUE, 0, 0);
+          if (e.company) para(t(e.company), 10, 'bold', theme.section, 0, 0);
           const meta = [e.period, e.location].filter(Boolean).map(t).join('   |   ');
           if (meta) para(meta, 9, 'italic', GREY, 0, 3);
           if (L(e.duties).length) { para('Key responsibilities', 9.5, 'bold', NAVY, 0, 1); L(e.duties).forEach(x => bullet(x)); }
-          if (L(e.wins).length) { para('Key achievements', 9.5, 'bold', BLUE, 0, 1); L(e.wins).forEach(x => bullet(x)); }
+          if (L(e.wins).length) { para('Key achievements', 9.5, 'bold', theme.section, 0, 1); L(e.wins).forEach(x => bullet(x)); }
           y += 6;
         });
       }
@@ -175,8 +214,19 @@
       if (langs.length) { heading('Languages'); para(langs.join('  •  '), 10, 'normal', TEXT, 0, 4); }
       const tools = L(r.tools);
       if (tools.length) { heading('Systems & tools'); tools.forEach(x => bullet(x)); }
-      const facts = [['Sector', r.category], ['Work type', r.workType], ['Expected salary', r.salary], ['Availability', r.availability], ['Years of experience', r.years ? r.years + '+ years' : '']].filter(f => f[1]);
-      if (facts.length) { heading('Additional information'); facts.forEach(f => { font(10, 'bold', NAVY); ensure(14); doc.text(t(f[0]) + ':', M, y); font(10, 'normal', TEXT); doc.text(t(f[1]), M + 120, y); y += 14; }); }
+      const facts = [['Sector', r.category], ['Work type', r.workType], ['Expected salary', r.salary], ['Availability', r.availability], ['Preferred provinces', (r.provinces || []).join(', ')], ['Years of experience', r.years ? r.years + '+ years' : '']].filter(f => f[1]);
+      if (facts.length) { heading('Additional information'); facts.forEach(f => { font(10, 'bold', NAVY); ensure(14); doc.text(t(f[0]) + ':', M, y); font(10, 'normal', TEXT); doc.text(t(f[1]), M + 140, y); y += 14; }); }
+      const refs = r.references || [];
+      const filledRefs = refs.filter(ref => ref && String(ref.name || '').trim());
+      if (filledRefs.length) {
+        heading('References');
+        filledRefs.forEach(ref => {
+          ensure(30);
+          para(t(ref.name), 10.5, 'bold', NAVY, 0, 0);
+          const meta = [ref.position, ref.phone, ref.email].filter(Boolean).map(t).join('   |   ');
+          if (meta) para(meta, 9.5, 'normal', GREY, 0, 5);
+        });
+      }
 
       // Footer on every page
       const pages = doc.getNumberOfPages(), stamp = new Date().toLocaleDateString('en-GB');
@@ -194,7 +244,7 @@
       const own = rdIsOwner(r), adm = rdIsAdmin();
       if (!own && !adm && !hasPurchased(r)) { if (!isEmployer()) { openAuthModal('login', 'employer'); return; } openPayModal(id); return; }
       let res;
-      try { res = buildResumePdf(r); } catch (e) { console.error(e); showToast('Could not generate the PDF'); return; }
+      try { res = buildResumePdf(r, r.cvTemplate); } catch (e) { console.error(e); showToast('Could not generate the PDF'); return; }
       const name = (String(r.applicantName || r.ownerName || 'Applicant').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'Applicant') + '_CV.pdf';
       let saved = false;
       if (own || adm) {   // the owner's resume keeps the generated file so it can be downloaded again later

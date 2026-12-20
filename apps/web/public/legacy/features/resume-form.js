@@ -36,13 +36,15 @@
         location: v('location'), years: v('years'), skills: v('skills'), languages: v('langs'), summary: v('summary'),
         highlights: v('highlights'), phone: v('phone'), email: v('email'), telegram: v('telegram'), linkedin: v('linkedin'),
         experience: collectRows('exp'), education: collectRows('edu'), certs: collectRows('cert'), tools: v('tools'), availability: v('avail'),
-        attachments: resumeFilesDraft };
+        attachments: resumeFilesDraft,
+        ...(window.cwResumeForm && window.cwResumeForm.getState ? window.cwResumeForm.getState() : { provinces: [], coverUrl: null, references: [], cvTemplate: 'slate' }) };
     }
     // Completeness item -> form field, so the applicant can jump straight to what is missing
     const RS_FIELD_MAP = { 'Photo': 'rs-photo-input', 'Name': 'rs-applicant', 'Headline': 'rs-headline', 'Sector': 'rs-category', 'Work type': 'rs-type',
       'Location': 'rs-location', 'Years of experience': 'rs-years', 'Skills': 'rs-skills', 'Languages': 'rs-langs', 'Summary': 'rs-summary',
       'Phone': 'rs-phone', 'Experience': 'rs-exp-list', 'Education': 'rs-edu-list', 'Systems & tools': 'rs-tools', 'Availability': 'rs-avail',
-      'Expected salary': 'rs-salary', 'Career highlights': 'rs-highlights', 'Certifications': 'rs-cert-list', 'Email': 'rs-email', 'Telegram': 'rs-telegram', 'LinkedIn': 'rs-linkedin', 'CV file': 'rs-file-input' };
+      'Expected salary': 'rs-salary', 'Career highlights': 'rs-highlights', 'Certifications': 'rs-cert-list', 'Email': 'rs-email', 'Telegram': 'rs-telegram', 'LinkedIn': 'rs-linkedin', 'CV file': 'rs-file-input',
+      'Provinces': 'rs-provinces-panel', 'Cover image': 'rs-cover-upload', 'References': 'rs-add-reference' };
     function rsGoto(label) {
       const id = RS_FIELD_MAP[label]; const el = id && document.getElementById(id); if (!el) return;
       if (id === 'rs-photo-input') { el.click(); return; }
@@ -75,6 +77,7 @@
       else if (!low && cb.disabled) { cb.disabled = false; cb.checked = cb.dataset.was === '1'; }
     }
     ['input', 'change', 'click'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('#resume-modal')) setTimeout(rsUpdateComplete, 0); }));
+    window.addEventListener('cw-resume-changed', () => setTimeout(rsUpdateComplete, 0));
     function fillStructured(r) {
       const set = (id, v) => { document.getElementById(id).value = v || ''; };
       set('rs-highlights', r && r.highlights); set('rs-tools', r && r.tools); set('rs-avail', r && r.availability);
@@ -84,6 +87,7 @@
         const arr = (r && r[ROW_CFG[k].key]) || [];
         (arr.length ? arr : k === 'cert' ? [] : [{}]).forEach(d => addRow(k, d));
       });
+      window.dispatchEvent(new Event('cw-resume-changed'));
     }
 
     // ---- AI professional summary, written from the resume form AND the attached CV file ----

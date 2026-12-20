@@ -19,6 +19,8 @@
         ['Skills', has(r.skills)], ['Languages', has(r.languages)], ['Summary', has(r.summary)], ['Career highlights', has(r.highlights)],
         ['Experience', has(r.experience)], ['Education', has(r.education)], ['Certifications', has(r.certs)], ['Systems & tools', has(r.tools)],
         ['Phone', has(r.phone)], ['Email', has(r.email)], ['Telegram', has(r.telegram)], ['LinkedIn', has(r.linkedin)], ['Availability', has(r.availability)],
+        ['Provinces', Array.isArray(r.provinces) && r.provinces.length > 0], ['Cover image', !!r.coverUrl],
+        ['References', Array.isArray(r.references) && r.references.some(ref => ref && String(ref.name || '').trim())],
         ['CV file', Array.isArray(r.attachments) && r.attachments.some(a => a && a.kind === 'CV')]
       ];
       const filled = checks.filter(c => c[1]).length;
@@ -488,6 +490,9 @@
       pendingFiles.clear();
       renderResumeFiles();
       fillStructured(r);
+      if (window.cwResumeForm && window.cwResumeForm.load) {
+        window.cwResumeForm.load(r ? { ...r, provinces: r.provinces || [], coverUrl: r.coverUrl || null, references: r.references || [], cvTemplate: r.cvTemplate || 'slate' } : null);
+      }
       const __cb = document.getElementById('rs-publish'); __cb.disabled = false; setTimeout(rsUpdateComplete, 0);
       document.getElementById('resume-modal-title').textContent = r ? 'Edit resume' : 'New resume';
       const m = document.getElementById('resume-modal');
@@ -503,22 +508,111 @@
 
     async function submitResume(e) {
       e.preventDefault();
+      const formBridge = window.cwResumeForm;
+      if (formBridge && formBridge.validate && !formBridge.validate()) return;
       const v = k => document.getElementById('rs-' + k).value.trim();
+      const collected = formBridge && formBridge.collect ? formBridge.collect() : { provinces: [], coverUrl: null, references: [], cvTemplate: 'slate' };
       const data = {
         applicantName: v('applicant') || currentUser.name, headline: v('headline'), category: v('category'), workType: v('type'), salary: v('salary'),
         location: v('location'), years: v('years'), skills: v('skills'), languages: v('langs'),
         summary: v('summary'), background: v('background'), photo: resumePhotoDraft,
         ...structured(),
-        attachments: resumeFilesDraft.map(({ id, name, type, size, kind, generated }) => (generated ? { id, name, type, size, kind, generated } : { id, name, type, size, kind }))
+        provinces: collected.provinces || [],
+        coverUrl: collected.coverUrl || null,
+        references: collected.references || [],
+        cvTemplate: collected.cvTemplate || 'slate',
+        attachments: resumeFilesDraft.map(({ id, name, type, size, kind, generated, serverFile }) => ({
+          id, name, type, size, kind,
+          ...(generated ? { generated } : {}),
+          ...(serverFile ? { serverFile: true } : {})
+        }))
       };
       data.phone = data.phone || currentUser.phone || '';
       data.email = document.getElementById('rs-email').value.trim() || (editingResumeId && (resumes.find(x => x.id === editingResumeId) || {}).email) || currentUser.email || '';
-      try { await persistResumeFiles(); } catch (err) { showToast('Could not save the attached files in this browser'); return; }
       const wantPublish = document.getElementById('rs-publish').checked;
+
+      const bridge = window.cwResumeBridge;
+      if (bridge && bridge.saveResume) {
+        const pending = [];
+        const removed = [];
+        const current = editingResumeId ? resumes.find(x => x.id === editingResumeId) : null;
+        for (const f of resumeFilesDraft) {
+          if (f.serverFile) continue;
+          let blob = pendingFiles.get(f.id);
+          if (!blob) { try { blob = await idbGet(f.id); } catch (err) { blob = null; } }
+          if (!blob) continue;
+          const type = f.type || blob.type || 'application/octet-stream';
+          pending.push({ id: f.id, name: f.name, type, size: blob.size || f.size || 0, kind: f.kind || 'Other', file: new File([blob], f.name, { type }) });
+        }
+        if (current) {
+          (resumeFilesOriginal || []).forEach(id => {
+            if (!resumeFilesDraft.some(f => f.id === id) && (current.attachments || []).some(a => a.id === id && a.serverFile)) removed.push(id);
+          });
+        }
+        let result;
+        try {
+          result = await bridge.saveResume({
+            apiId: editingResumeId && bridge.isApiResumeId(editingResumeId) ? editingResumeId : null,
+            legacy: data,
+            submit: wantPublish,
+            files: pending,
+            removeFileIds: removed,
+            role: currentUser.role
+          });
+        } catch (err) {
+          showToast(bridge.errorMessage ? bridge.errorMessage(err) : ((err && err.message) || 'Could not save the resume'));
+          return;
+        }
+        try { await persistResumeFiles(); } catch (err) { /* local cache is optional once files are uploaded */ }
+        const mapped = result.legacy || {};
+        const oldId = editingResumeId;
+        let saved;
+        if (editingResumeId) {
+          const cur = resumes.find(x => x.id === editingResumeId);
+          if (cur) {
+            Object.assign(cur, data, mapped, { cvTemplate: data.cvTemplate });
+            if (oldId && mapped.id && oldId !== mapped.id) {
+              cur.id = mapped.id;
+              selections.forEach(sel => { if (sel.resumeId === oldId) sel.resumeId = mapped.id; });
+              atsCandidates.forEach(c => { if (c.resumeId === oldId) c.resumeId = mapped.id; });
+              saveToStorage(STORAGE_KEYS.ATS, atsCandidates);
+            }
+            saved = cur;
+          } else {
+            saved = { id: mapped.id, ownerId: currentUser.id, ownerName: currentUser.name, status: 'Available', ...data, ...mapped, cvTemplate: data.cvTemplate };
+            resumes.unshift(saved);
+          }
+        } else {
+          saved = { id: mapped.id, ownerId: currentUser.id, ownerName: currentUser.name, status: 'Available', createdAt: mapped.createdAt || Date.now(), ...data, ...mapped, cvTemplate: data.cvTemplate };
+          resumes.unshift(saved);
+        }
+        pendingFiles.clear();
+        resumeFilesDraft = [];
+        resumeFilesOriginal = [];
+        editingResumeId = saved.id;
+        saveResumes();
+        closeResumeModal();
+        refreshTalentViews();
+        if (result.uploadErrors && result.uploadErrors.length) {
+          showToast(`Saved "${data.headline}", but some files failed: ${result.uploadErrors.join('; ')}`);
+        } else if (result.submitError) {
+          showToast(`Saved "${data.headline}" as a private draft. ${result.submitError}`);
+        } else if (saved.published) {
+          showToast(`Saved "${data.headline}" (still live on the Talent Board)`);
+        } else if (saved.approval === 'pending') {
+          showToast(`Sent "${data.headline}" to Admin for approval. It goes live on the Talent Board once approved`);
+        } else {
+          showToast(`Saved "${data.headline}" as a private draft`);
+        }
+        return;
+      }
+
+      // Fallback local-only path if the API bridge is unavailable.
+      try { await persistResumeFiles(); } catch (err) { showToast('Could not save the attached files in this browser'); return; }
       if (editingResumeId) {
         const cur = resumes.find(x => x.id === editingResumeId), prevPhoto = cur.photo;
         Object.assign(cur, data, { updatedAt: Date.now() });
-        if (cur.gen_photo && cur.photo !== prevPhoto) delete cur.gen_photo;   // a photo the Job Seeker chose is not the generated placeholder
+        if (cur.gen_photo && cur.photo !== prevPhoto) delete cur.gen_photo;
       } else {
         resumes.unshift({ id: `R-${Date.now()}`, ownerId: currentUser.id, ownerName: currentUser.name, phone: currentUser.phone, email: currentUser.email, status: 'Available', createdAt: Date.now(), updatedAt: Date.now(), ...data });
       }
