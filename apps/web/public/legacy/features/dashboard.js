@@ -325,7 +325,10 @@
         const ej = D.jEdit && jobsData.find(j => String(j.id) === String(D.jEdit));
         const f = (id, label, val) => `<div><label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">${label}</label><input id="${id}" value="${esc(val == null ? '' : val)}" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white"></div>`;
         const sel = (id, label, opts, val) => `<div><label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">${label}</label><select id="${id}" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white">${(opts.includes(val) || !val ? opts : [val].concat(opts)).map(o => `<option value="${esc(o)}"${o === val ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
-        const types = [...document.getElementById('new-job-type').options].map(o => o.value);
+        const newJobTypeSelect = document.getElementById('new-job-type');
+        const types = newJobTypeSelect
+          ? [...newJobTypeSelect.options].map(o => o.value)
+          : ['Full-time', 'Part-time', 'Freelance', 'Contract', 'Internship'];
         const panel = ej ? `<div class="bg-white rounded-2xl border-2 border-cwBlue/40 p-4 mb-4 no-print"><div class="font-display font-extrabold text-sm text-cwNavy mb-3">Edit job: ${esc(ej.title)}</div>
           <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${f('je-title', 'Title', ej.title)}${f('je-company', 'Company', ej.company)}${sel('je-category', 'Sector / Category', SECTORS, ej.category)}${sel('je-type', 'Type', types, ej.type)}${f('je-salary', 'Salary', ej.salary)}${f('je-location', 'Location', ej.location)}</div>
           <div class="mt-3"><label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Description</label><textarea id="je-description" rows="3" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white">${esc(ej.description || '')}</textarea></div>
