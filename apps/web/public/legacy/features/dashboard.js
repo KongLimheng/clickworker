@@ -315,7 +315,7 @@
             arm('j' + j.id, 'Delete', `DASH.delJ('${j.id}')`)
           ].filter(Boolean).join(' ');
           return [j.id ? (jobPostedAt(j) ? fdate(jobPostedAt(j)) : '—') : '—',
-            `<div class="font-bold text-cwNavy">${esc(j.title)}</div><div class="text-[11px] text-slate-500">${esc(j.category || '')} · ${esc(j.type || '')}${j.salary ? ' · ' + esc(j.salary) : ''}${j.location ? ' · ' + esc(j.location) : ''}</div>`,
+            `<div class="flex items-center gap-2.5 min-w-[180px]">${j.coverUrl ? `<img src="${esc(j.coverUrl)}" alt="" class="w-14 h-10 rounded-lg object-cover border border-slate-200 shrink-0" />` : ''}<div class="min-w-0"><div class="font-bold text-cwNavy">${esc(j.title)}</div><div class="text-[11px] text-slate-500">${esc(j.category || '')} · ${esc(j.type || '')}${j.salary ? ' · ' + esc(j.salary) : ''}${j.location ? ' · ' + esc(j.location) : ''}</div></div></div>`,
             jobBadge(j) + (j.refreshedAt ? `<div class="text-[10px] text-slate-400 mt-1">Refreshed ${fdate(j.refreshedAt)}</div>` : ''),
             e ? `${fdate(e)}<div class="text-[11px] font-bold ${expd ? 'text-red-600' : left <= 5 ? 'text-amber-600' : 'text-slate-400'}">${expd ? 'Expired' : left + (left === 1 ? ' day left' : ' days left')}</div>` : '<span class="text-slate-400">No expiry</span>',
             btn(`<i class="fa-solid fa-user-check mr-1"></i>Matches (${n})`, `DASH.jReco('${j.id}')`, D.jReco === String(j.id) ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700'),

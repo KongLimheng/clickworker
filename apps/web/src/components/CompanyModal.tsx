@@ -1,18 +1,11 @@
 import { useEffect } from 'react';
 
 import { useSession } from '../auth/useSession';
+import { websiteHref } from '../jobs/company';
 import { companyInitials, jobTypeLabel, salaryText } from '../jobs/format';
 import { useOverlayBodyLock } from '../jobs/hooks';
 import { closeCompany, closeJobModal, closeJobSplit, openJobModal, openJobSplit } from '../jobs/store';
 import { useJobs } from '../jobs/useJobs';
-
-/** Turns a stored website string into a safe https link when it looks like a domain. */
-function websiteHref(website: string): string | null {
-  const trimmed = website.trim();
-  if (!trimmed) return null;
-  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  return /^(https?:\/\/)[\w-]+(\.[\w-]+)+([^\s"'<>]*)?$/i.test(candidate) ? candidate : null;
-}
 
 export default function CompanyModal() {
   const state = useJobs();

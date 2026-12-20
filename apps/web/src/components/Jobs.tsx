@@ -47,7 +47,10 @@ function JobCard({ job, savedIds, savingIds }: { job: JobDto; savedIds: string[]
   const saving = savingIds.includes(job.id);
   const posted = postedLabel(job.publishedAt);
   return (
-    <article className="jl">
+    <article className={`jl${job.coverUrl ? ' jl-has-cover' : ''}`}>
+      {job.coverUrl ? (
+        <img src={job.coverUrl} alt={`${job.title} cover`} className="jl-cover" loading="lazy" />
+      ) : null}
       {job.companyLogoUrl ? (
         <img src={job.companyLogoUrl} alt={`${job.companyName} logo`} className="jl-logo" />
       ) : (

@@ -10,6 +10,7 @@ import { createStore } from 'zustand/vanilla';
 
 import { session, type SessionSnapshot } from '../auth/session';
 import { api } from '../lib/api';
+import { pickCompanyMatch } from './company';
 import { jobsErrorMessage } from './errors';
 import { companyFromJob, jobTypeFromLabel, jobTypeLabel, rankSimilarJobs } from './format';
 
@@ -574,10 +575,7 @@ export async function openCompany(jobId: string): Promise<void> {
     let company: CompanyDto | null = null;
     try {
       const listed = await api.companies.list({ q: job.companyName, limit: 10, page: 1 });
-      company =
-        listed.data.find((item) => item.name.trim().toLowerCase() === job.companyName.trim().toLowerCase()) ??
-        listed.data[0] ??
-        null;
+      company = pickCompanyMatch(listed.data, job.companyName) ?? listed.data[0] ?? null;
       if (company?.slug) {
         try {
           company = (await api.companies.get(company.slug)).company;
@@ -669,6 +667,8 @@ export async function applyToJob(
   jobId: string,
   payload: {
     resumeId?: string | null;
+    cvFileId?: string | null;
+    skills?: string[];
     coverLetter?: string | null;
     expectedSalary?: number | null;
   },

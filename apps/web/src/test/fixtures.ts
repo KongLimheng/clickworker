@@ -1,5 +1,13 @@
 /** Shared test fixtures for web unit tests. */
-import type { ApiUser, AuthResponse, ChatMessageDto, ChatThreadDto, ResumeDto } from '@repo/contracts';
+import type {
+  ApiUser,
+  AuthResponse,
+  ChatMessageDto,
+  ChatThreadDto,
+  CompanyDto,
+  JobDto,
+  ResumeDto,
+} from '@repo/contracts';
 
 /** Builds a complete ApiUser with sensible defaults for tests. */
 export function apiUser(overrides: Partial<ApiUser> = {}): ApiUser {
@@ -40,6 +48,63 @@ export function apiUser(overrides: Partial<ApiUser> = {}): ApiUser {
 /** Builds a successful auth response fixture. */
 export function authResponse(user: ApiUser, accessToken = 'access-token'): AuthResponse {
   return { user, accessToken, expiresIn: 900 };
+}
+
+/** Builds a complete JobDto fixture for job card/modal tests. */
+export function jobDto(overrides: Partial<JobDto> = {}): JobDto {
+  const iso = '2026-01-01T00:00:00.000Z';
+  return {
+    id: 'job-1',
+    employerId: 'employer-1',
+    title: 'Assistant Civil Engineer',
+    khmerTitle: null,
+    companyName: 'Angkor Build Co., Ltd.',
+    companyLogoUrl: null,
+    coverUrl: null,
+    category: 'Engineering & CAD',
+    type: 'FULL_TIME',
+    status: 'PUBLISHED',
+    salary: {
+      min: 500,
+      max: 800,
+      currency: 'USD',
+      period: 'MONTH',
+      negotiable: false,
+      text: '$500 – $800',
+    },
+    location: 'Phnom Penh',
+    posts: 2,
+    schedule: 'Mon – Fri',
+    description: 'Build and review structural drawings for residential projects.',
+    requirements: [],
+    benefits: ['Competitive Salary'],
+    views: 10,
+    publishedAt: iso,
+    expiresAt: '2027-01-01T00:00:00.000Z',
+    createdAt: iso,
+    updatedAt: iso,
+    ...overrides,
+  };
+}
+
+/** Builds a complete CompanyDto fixture for the job modal company card. */
+export function companyDto(overrides: Partial<CompanyDto> = {}): CompanyDto {
+  return {
+    id: 'employer-1',
+    name: 'Angkor Build Co., Ltd.',
+    slug: 'angkor-build',
+    logoUrl: 'https://cdn.example/logo.png',
+    sector: 'Engineering & CAD',
+    size: '50-100 employees',
+    address: 'Street 271, Phnom Penh',
+    website: 'https://angkor-build.example',
+    description: 'Angkor Build designs and delivers residential projects across Cambodia.',
+    contactName: 'Sokha HR',
+    contactTitle: 'HR Manager',
+    openJobs: 4,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
 }
 
 /** Builds a complete public ResumeDto fixture for resume/carousel tests. */

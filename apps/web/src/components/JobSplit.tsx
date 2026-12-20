@@ -195,6 +195,14 @@ export default function JobSplit() {
                 <i className="fa-solid fa-arrow-left mr-1" />
                 All jobs
               </button>
+              {current.coverUrl ? (
+                <img
+                  id="job-split-cover"
+                  src={current.coverUrl}
+                  alt={`${current.title} cover`}
+                  className="mb-5 h-44 w-full rounded-2xl border border-slate-200 object-cover sm:h-56"
+                />
+              ) : null}
               <div className="flex items-center justify-between gap-3">
                 <button
                   type="button"

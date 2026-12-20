@@ -115,6 +115,7 @@ export interface LegacyJobSnapshot {
   company: string;
   companyLogoUrl: string;
   logo: string;
+  coverUrl: string;
   category: string;
   type: string;
   salary: string;
@@ -150,6 +151,7 @@ export function mapJobToLegacy(job: JobDto): LegacyJobSnapshot {
     company: job.companyName,
     companyLogoUrl: job.companyLogoUrl ?? '',
     logo: job.companyLogoUrl ?? '',
+    coverUrl: job.coverUrl ?? '',
     category: job.category,
     type: jobTypeLabel(job.type),
     salary: salaryText(job.salary),

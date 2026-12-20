@@ -4,6 +4,8 @@ import { SECTORS } from '@repo/contracts';
 import type { JobType } from '@repo/contracts';
 
 import { useSession } from '../auth/useSession';
+import { api } from '../lib/api';
+import { COVER_ACCEPT, validateCoverImageFile } from '../jobs/files';
 import { JOB_TYPE_OPTIONS, jobTypeLabel } from '../jobs/format';
 import { jobsErrorMessage } from '../jobs/errors';
 import { useOverlayBodyLock } from '../jobs/hooks';
@@ -22,6 +24,7 @@ interface PostJobForm {
   location: string;
   posts: string;
   hrContact: string;
+  coverUrl: string | null;
   description: string;
 }
 
@@ -37,6 +40,7 @@ function emptyForm(): PostJobForm {
     location: 'Phnom Penh',
     posts: '1',
     hrContact: '',
+    coverUrl: null,
     description: '',
   };
 }
@@ -67,6 +71,8 @@ export default function PostJobModal() {
   const [form, setForm] = useState<PostJobForm>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [coverUploading, setCoverUploading] = useState(false);
+  const [coverError, setCoverError] = useState<string | null>(null);
 
   useOverlayBodyLock(open);
 
@@ -81,6 +87,8 @@ export default function PostJobModal() {
         : '',
     });
     setError(null);
+    setCoverError(null);
+    setCoverUploading(false);
   }, [open, session.user]);
 
   useEffect(() => {
@@ -103,6 +111,32 @@ export default function PostJobModal() {
 
   const updateField = <K extends keyof PostJobForm>(key: K, value: PostJobForm[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const handleCoverFile = async (file: File | undefined) => {
+    if (!file) return;
+    const validation = validateCoverImageFile(file);
+    if (validation) {
+      setCoverError(validation);
+      return;
+    }
+    setCoverUploading(true);
+    setCoverError(null);
+    try {
+      const uploaded = await api.upload(file, { kind: 'IMAGE', visibility: 'PUBLIC' });
+      updateField('coverUrl', uploaded.url);
+    } catch (uploadError) {
+      setCoverError(jobsErrorMessage(uploadError));
+    } finally {
+      setCoverUploading(false);
+    }
+  };
+
+  const removeCover = () => {
+    updateField('coverUrl', null);
+    setCoverError(null);
+    const input = document.getElementById('new-job-cover-input') as HTMLInputElement | null;
+    if (input) input.value = '';
   };
 
   const salaryPreview = () => {
@@ -187,6 +221,10 @@ export default function PostJobModal() {
       setError('Write a job description of at least 20 characters.');
       return;
     }
+    if (coverUploading) {
+      setError('Wait for the cover image upload to finish before publishing.');
+      return;
+    }
     if (!Number.isInteger(posts) || posts < 1 || posts > 999) {
       setError('Open positions must be a whole number between 1 and 999.');
       return;
@@ -208,6 +246,7 @@ export default function PostJobModal() {
     try {
       await createJob({
         title,
+        coverUrl: form.coverUrl,
         category: form.category,
         type: form.type,
         salaryMin,
@@ -310,6 +349,80 @@ export default function PostJobModal() {
                   placeholder="e.g. Junior Software Developer"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-cwBlue"
                 />
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-bold text-slate-700">
+                      Cover image <span className="font-normal text-slate-400">(optional)</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Shown on the job card and job detail. JPG, PNG or WebP up to 30 MB.
+                    </p>
+                  </div>
+                  {form.coverUrl ? (
+                    <button
+                      type="button"
+                      id="new-job-cover-remove"
+                      onClick={removeCover}
+                      disabled={coverUploading}
+                      className="rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-cwRed hover:bg-cwRedLight disabled:opacity-50"
+                    >
+                      <i className="fa-solid fa-trash-can mr-1" /> Remove
+                    </button>
+                  ) : null}
+                </div>
+                {form.coverUrl ? (
+                  <div
+                    id="new-job-cover-preview"
+                    className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
+                  >
+                    <img
+                      src={form.coverUrl}
+                      alt="Job cover preview"
+                      className="pj-cover w-full object-cover"
+                    />
+                  </div>
+                ) : (
+                  <div className="mt-3">
+                    <button
+                      type="button"
+                      id="new-job-cover-upload"
+                      onClick={() => document.getElementById('new-job-cover-input')?.click()}
+                      disabled={coverUploading}
+                      className="inline-flex items-center gap-2 rounded-xl bg-cwBlueLight px-3 py-2 text-xs font-bold text-cwBlue hover:bg-blue-100 disabled:opacity-60"
+                    >
+                      <i className={`fa-solid ${coverUploading ? 'fa-spinner fa-spin' : 'fa-image'}`} />
+                      {coverUploading ? 'Uploading cover...' : 'Upload cover'}
+                    </button>
+                  </div>
+                )}
+                <input
+                  type="file"
+                  id="new-job-cover-input"
+                  accept={COVER_ACCEPT}
+                  className="hidden"
+                  aria-label="Upload job cover image"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = '';
+                    void handleCoverFile(file);
+                  }}
+                />
+                {coverError ? (
+                  <p
+                    id="new-job-cover-error"
+                    role="alert"
+                    className="mt-2 text-[11px] font-semibold text-cwRed"
+                  >
+                    {coverError}
+                  </p>
+                ) : null}
+                {coverUploading ? (
+                  <p role="status" className="mt-2 text-[11px] text-slate-500">
+                    Uploading cover image...
+                  </p>
+                ) : null}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -504,10 +617,10 @@ export default function PostJobModal() {
               </button>
               <button
                 type="submit"
-                disabled={submitting}
-                className="px-6 py-2.5 rounded-xl bg-cwBlue hover:bg-cwBlueDark disabled:opacity-50 text-white text-sm font-bold shadow-md transition"
+                disabled={submitting || coverUploading}
+                className="px-6 py-2.5 rounded-xl bg-cwBlue hover:bg-cwBlueDark disabled:opacity-50 text-white text-sm font-bold transition shadow-md"
               >
-                {submitting ? 'Publishing…' : 'Publish Job Now'}
+                {submitting ? 'Publishing…' : coverUploading ? 'Uploading cover…' : 'Publish Job Now'}
               </button>
             </div>
           </form>
