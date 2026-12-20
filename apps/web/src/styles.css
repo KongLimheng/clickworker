@@ -1673,3 +1673,39 @@ h4,
 #auth-modal #reg-agree a {
   cursor: pointer;
 }
+
+/* Messaging dock (LinkedIn style) */
+body.msg-on #floating-dock {
+  bottom: 4.5rem;
+}
+.msg-win.msg-win-min {
+  height: auto !important;
+}
+.msg-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (max-width: 640px) {
+  #msg-dock {
+    left: 0;
+    right: 0;
+    padding: 0 0.5rem;
+  }
+  #msg-inbox {
+    width: 100%;
+  }
+  .msg-win {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100% !important;
+    height: 88vh;
+    border-radius: 12px 12px 0 0;
+  }
+  .msg-win.msg-win-min {
+    height: auto !important;
+  }
+}

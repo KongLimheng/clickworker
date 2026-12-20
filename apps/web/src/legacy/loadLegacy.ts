@@ -18,7 +18,6 @@ const SCRIPTS = [
   'core/ui-helpers',
   'features/talent-board',
   'features/ai-generator',
-  'features/chat',
   'features/resume-sales',
   'features/profile-modal',
   'features/resume-import',

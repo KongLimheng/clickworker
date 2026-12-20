@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiContractError, ApiError, ApiNetworkError, ClickworkerApi } from './api';
-import { resumeDto } from '../test/fixtures';
+import { chatMessageDto, chatThreadDto, resumeDto } from '../test/fixtures';
 
 /** HTTP-boundary tests for the schema-validated ClickworkerApi client. */
 const BASE_URL = 'http://api.test/v1';
@@ -262,6 +262,56 @@ describe('ClickworkerApi', () => {
 
     expect(result).toEqual(list);
     expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE_URL}/resumes?limit=9&page=1`);
+  });
+
+  it('searches chat threads with GET /chat/threads?q= and parses the page', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const thread = chatThreadDto();
+    const list = { data: [thread], meta: { page: 1, limit: 10, total: 1, totalPages: 1 } };
+    fetchMock.mockResolvedValueOnce(jsonResponse(list));
+    const api = new ClickworkerApi(BASE_URL);
+
+    const result = await api.chat.threads({ q: 'marketing', limit: 10, page: 1 });
+
+    expect(result).toEqual(list);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE_URL}/chat/threads?q=marketing&limit=10&page=1`);
+  });
+
+  it('loads chat messages and posts a reply through the chat endpoints', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const message = chatMessageDto();
+    const thread = chatThreadDto();
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({
+          data: [message],
+          meta: { page: 1, limit: 100, total: 1, totalPages: 1 },
+          thread: {
+            id: thread.id,
+            resumeHeadline: thread.resumeHeadline,
+            companyName: thread.companyName,
+            contactName: thread.contactName,
+            seekerId: thread.seekerId,
+            employerId: thread.employerId,
+          },
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ message }, 201))
+      .mockResolvedValueOnce(jsonResponse({ thread }));
+    const api = new ClickworkerApi(BASE_URL);
+
+    const page = await api.chat.messages('thread-1', { limit: 100, page: 1 });
+    const sent = await api.chat.send('thread-1', { text: message.text });
+    const read = await api.chat.read('thread-1');
+
+    expect(page.data[0]?.id).toBe('msg-1');
+    expect(sent.message.id).toBe('msg-1');
+    expect(read.thread.id).toBe('thread-1');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE_URL}/chat/threads/thread-1/messages?limit=100&page=1`);
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe('POST');
+    expect(fetchMock.mock.calls[2]?.[0]).toBe(`${BASE_URL}/chat/threads/thread-1/read`);
   });
 
   it('uploads multipart form data with the bearer token and no JSON content type', async () => {
