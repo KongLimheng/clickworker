@@ -1,9 +1,10 @@
 /**
- * API-backed state for the LinkedIn-style messaging dock. Threads, messages,
- * sending and mark-read all go through the typed ClickworkerApi client; the
- * legacy localStorage chat data is never read or written here.
+ * API-backed Zustand store for the LinkedIn-style messaging dock. Threads,
+ * messages, sending and mark-read all go through the typed ClickworkerApi
+ * client; the legacy localStorage chat data is never read or written here.
  */
 import type { ChatMessageDto, ChatThreadDto } from '@repo/contracts';
+import { createStore } from 'zustand/vanilla';
 
 import { session, type SessionSnapshot } from '../auth/session';
 import { api, ApiError } from '../lib/api';
@@ -51,28 +52,26 @@ const initialState: ChatState = {
   sendErrors: {},
 };
 
-let state: ChatState = initialState;
-const listeners = new Set<() => void>();
+export const chatStore = createStore<ChatState>()(() => initialState);
 let started = false;
 let lastSessionKey = '';
 let threadsRequestId = 0;
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
-/** Publishes the next snapshot and notifies React/bridge subscribers. */
+/** Publishes the next snapshot to Zustand React/bridge subscribers. */
 function setState(update: Partial<ChatState> | ((current: ChatState) => ChatState)): void {
-  state = typeof update === 'function' ? update(state) : { ...state, ...update };
-  listeners.forEach((listener) => listener());
+  if (typeof update === 'function') chatStore.setState((current) => update(current));
+  else chatStore.setState(update);
 }
 
-/** Current chat store snapshot (stable for useSyncExternalStore). */
+/** Current chat store snapshot. */
 export function getChatState(): ChatState {
-  return state;
+  return chatStore.getState();
 }
 
 /** Subscribes to chat store changes; returns an unsubscribe function. */
 export function subscribeChat(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+  return chatStore.subscribe(listener);
 }
 
 /** Clears all per-user chat state (windows, messages, inbox, unread). */
@@ -95,11 +94,11 @@ function handleSession(snapshot: SessionSnapshot): void {
     clearForAnonymous();
     return;
   }
-  void Promise.all([loadThreads(state.query), loadUnread()]);
+  void Promise.all([loadThreads(chatStore.getState().query), loadUnread()]);
 }
 
 /** Loads chat threads for the current query (server-side q search) and updates threads. */
-export async function loadThreads(query: string = state.query): Promise<void> {
+export async function loadThreads(query: string = chatStore.getState().query): Promise<void> {
   if (session.getSnapshot().status !== 'authenticated') return;
   const requestId = ++threadsRequestId;
   const trimmed = query.trim();
@@ -146,7 +145,7 @@ export async function loadUnread(): Promise<void> {
 /** Refreshes the thread list and unread count for the current user. */
 export async function refreshChat(): Promise<void> {
   if (session.getSnapshot().status !== 'authenticated') return;
-  await Promise.all([loadThreads(state.query), loadUnread()]);
+  await Promise.all([loadThreads(chatStore.getState().query), loadUnread()]);
 }
 
 /** Updates the search text and reloads via GET /chat/threads?q= after a short debounce. */
@@ -155,7 +154,7 @@ export function setQuery(query: string): void {
   if (searchTimer) clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
     searchTimer = null;
-    void loadThreads(state.query);
+    void loadThreads(chatStore.getState().query);
   }, 250);
 }
 
@@ -174,13 +173,13 @@ export function openChat(threadId?: string): void {
   }
   const id = threadId?.trim();
   if (id) {
-    const cached = state.threads.find((thread) => thread.id === id);
+    const cached = chatStore.getState().threads.find((thread) => thread.id === id);
     if (cached) {
       void openWindow(id);
       return;
     }
-    void loadThreads(state.query).then(() => {
-      const loaded = state.threads.find((thread) => thread.id === id);
+    void loadThreads(chatStore.getState().query).then(() => {
+      const loaded = chatStore.getState().threads.find((thread) => thread.id === id);
       if (loaded) void openWindow(id);
       else setState({ inboxOpen: true });
     });
@@ -206,7 +205,7 @@ export function toggleInbox(): void {
     window.openAuthModal?.('login');
     return;
   }
-  const opening = !state.inboxOpen;
+  const opening = !chatStore.getState().inboxOpen;
   setState((current) => ({
     ...current,
     inboxOpen: opening,
@@ -221,16 +220,17 @@ export function openWindow(threadId: string): void {
     window.openAuthModal?.('login');
     return;
   }
-  const thread = state.threads.find((item) => item.id === threadId);
+  const current = chatStore.getState();
+  const thread = current.threads.find((item) => item.id === threadId);
   if (!thread) return;
   const width = typeof window !== 'undefined' ? window.innerWidth : 1280;
-  const existing = state.windows.filter((item) => item.id !== threadId);
+  const existing = current.windows.filter((item) => item.id !== threadId);
   const windows = [...existing, { id: threadId, minimized: false }];
   const max = maxChatWindows(width);
   while (windows.length > max) windows.shift();
   setState({
     windows,
-    inboxOpen: width < 640 ? false : state.inboxOpen,
+    inboxOpen: width < 640 ? false : current.inboxOpen,
   });
   void loadMessages(threadId);
   void markThreadRead(threadId);
@@ -246,7 +246,8 @@ export function closeWindow(threadId: string): void {
 
 /** Minimizes or restores one chat window; restoring refreshes read state. */
 export function toggleMinimizeWindow(threadId: string): void {
-  const windowState = state.windows.find((item) => item.id === threadId);
+  const current = chatStore.getState();
+  const windowState = current.windows.find((item) => item.id === threadId);
   if (!windowState) return;
   const nextMinimized = !windowState.minimized;
   setState((current) => ({
@@ -257,7 +258,7 @@ export function toggleMinimizeWindow(threadId: string): void {
   }));
   if (!nextMinimized) {
     void markThreadRead(threadId);
-    if (state.messages[threadId]?.status !== 'ready') void loadMessages(threadId);
+    if (chatStore.getState().messages[threadId]?.status !== 'ready') void loadMessages(threadId);
   }
 }
 
@@ -404,7 +405,7 @@ export async function sendMessage(threadId: string, text: string): Promise<boole
 /** Marks every unread conversation read via the chat API. */
 export async function markAllRead(): Promise<void> {
   if (session.getSnapshot().status !== 'authenticated') return;
-  const unreadThreads = state.threads.filter((thread) => thread.unreadCount > 0);
+  const unreadThreads = chatStore.getState().threads.filter((thread) => thread.unreadCount > 0);
   if (unreadThreads.length === 0) {
     window.showToast?.('No unread conversations');
     return;

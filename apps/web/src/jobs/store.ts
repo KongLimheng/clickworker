@@ -1,11 +1,12 @@
 /**
- * API-backed state for the Jobs slice. Components subscribe with
- * useSyncExternalStore, while legacy screens call the bridge actions. Every
- * job list, saved bookmark, application and employer post goes through the
- * typed ClickworkerApi client.
+ * API-backed state for the Jobs slice, managed by a Zustand vanilla store.
+ * React components subscribe through `useStore`, while legacy screens call the
+ * bridge actions. Every job list, saved bookmark, application and employer post
+ * goes through the typed ClickworkerApi client.
  */
 import type { ApplicationDto, CompanyDto, CreateJobRequestSchema, JobDto } from '@repo/contracts';
 import type { z } from 'zod';
+import { createStore } from 'zustand/vanilla';
 
 import { session, type SessionSnapshot } from '../auth/session';
 import { api } from '../lib/api';
@@ -190,32 +191,31 @@ const initialState: JobsState = {
   shareJob: null,
 };
 
-let state: JobsState = initialState;
-const listeners = new Set<() => void>();
+export const jobsStore = createStore<JobsState>()(() => initialState);
 let started = false;
 let jobsRequestId = 0;
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 let lastSessionKey = '';
 
-/** Publishes the next immutable snapshot and notifies React/bridge subscribers. */
+/** Publishes the next immutable snapshot to Zustand React/bridge subscribers. */
 function setState(update: Partial<JobsState> | ((current: JobsState) => JobsState)): void {
-  state = typeof update === 'function' ? update(state) : { ...state, ...update };
-  listeners.forEach((listener) => listener());
+  if (typeof update === 'function') jobsStore.setState((current) => update(current));
+  else jobsStore.setState(update);
 }
 
-/** Returns the current jobs slice snapshot (stable for useSyncExternalStore). */
+/** Returns the current jobs slice snapshot. */
 export function getJobsState(): JobsState {
-  return state;
+  return jobsStore.getState();
 }
 
 /** Subscribes a listener to every jobs slice state change; returns an unsubscribe function. */
 export function subscribeJobs(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+  return jobsStore.subscribe(listener);
 }
 
 /** Finds a job from any cached source so modals can reuse list rows. */
 function findCachedJob(id: string): JobDto | undefined {
+  const state = jobsStore.getState();
   return (
     state.jobs.find((job) => job.id === id) ??
     state.legacyJobs.find((job) => job.id === id) ??
@@ -264,7 +264,7 @@ async function fetchAllSavedJobs(): Promise<JobDto[]> {
 /** Loads the public job board or the authenticated user's saved list with current filters. */
 export async function reloadJobs(): Promise<void> {
   const requestId = ++jobsRequestId;
-  const { filters, savedOnly, limit } = state;
+  const { filters, savedOnly, limit } = jobsStore.getState();
   const snapshot = session.getSnapshot();
   setState({ status: 'loading', error: null });
 
@@ -414,16 +414,17 @@ export async function toggleSave(jobId: string): Promise<void> {
     showJobToast('Log in to bookmark jobs');
     return;
   }
-  if (state.savingIds.includes(jobId)) return;
+  if (jobsStore.getState().savingIds.includes(jobId)) return;
   const cached = findCachedJob(jobId);
-  const isSaved = state.savedIds.includes(jobId) || cached?.savedByMe === true;
+  const isSaved = jobsStore.getState().savedIds.includes(jobId) || cached?.savedByMe === true;
   setState((current) => ({ ...current, savingIds: [...current.savingIds, jobId] }));
   try {
     if (isSaved) await api.jobs.unsave(jobId);
     else await api.jobs.save(jobId);
+    const savedIds = jobsStore.getState().savedIds;
     const nextSaved = isSaved
-      ? state.savedIds.filter((id) => id !== jobId)
-      : [jobId, ...state.savedIds.filter((id) => id !== jobId)];
+      ? savedIds.filter((id) => id !== jobId)
+      : [jobId, ...savedIds.filter((id) => id !== jobId)];
     setState((current) => ({
       ...current,
       savedIds: nextSaved,
@@ -432,7 +433,7 @@ export async function toggleSave(jobId: string): Promise<void> {
     }));
     applySavedFlag(jobId, !isSaved);
     showJobToast(isSaved ? 'Removed job from saved bookmarks' : 'Saved job to your bookmarks');
-    if (state.savedOnly) void reloadJobs();
+    if (jobsStore.getState().savedOnly) void reloadJobs();
   } catch (error) {
     setState((current) => ({
       ...current,
@@ -445,10 +446,11 @@ export async function toggleSave(jobId: string): Promise<void> {
 /** Opens the Easy Apply modal and loads the job plus similar jobs. */
 export async function openJobModal(jobId: string, keepNav = false): Promise<void> {
   const id = String(jobId);
-  if (keepNav && state.modal.open) {
-    const index = state.modal.nav.findIndex((job) => job.id === id);
+  const current = jobsStore.getState();
+  if (keepNav && current.modal.open) {
+    const index = current.modal.nav.findIndex((job) => job.id === id);
     if (index >= 0) {
-      const job = state.modal.nav[index];
+      const job = current.modal.nav[index];
       if (job) setState((current) => ({ ...current, modal: { ...current.modal, job, navIndex: index } }));
       return;
     }
@@ -476,6 +478,7 @@ export async function openJobModal(jobId: string, keepNav = false): Promise<void
 
 /** Moves the Easy Apply modal to the previous/next similar job. */
 export function stepJobModal(delta: number): void {
+  const state = jobsStore.getState();
   if (state.modal.nav.length < 2) return;
   const count = state.modal.nav.length;
   const navIndex = (state.modal.navIndex + delta + count) % count;
