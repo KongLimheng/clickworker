@@ -35,6 +35,13 @@ const DEFAULT_KIND: Record<string, FileKind> = {
 const MAX_ATTACHMENTS_PER_RESUME = 10;
 const MAX_CV_FILES_PER_RESUME = 5;
 
+const CV_MIME_TYPES = new Set([
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'text/plain',
+]);
+
 function safeDownloadName(name: string): string {
   return name.replace(/[\r\n"\\]/g, '_').slice(0, 200);
 }
@@ -273,6 +280,26 @@ export function createUploadsService({
 
     async exists(id: string): Promise<boolean> {
       return Boolean(await repo.findById(id));
+    },
+
+    /** Checks that a file can be attached as an application CV by its owner. */
+    async assertApplicationCv(ownerId: string, fileId: string): Promise<void> {
+      const file = await requireFile(fileId);
+      if (file.ownerId !== ownerId) {
+        throw new ForbiddenError(
+          'You can only attach your own CV file to an application',
+          'FILE_OWNER_REQUIRED',
+        );
+      }
+      if (!CV_MIME_TYPES.has(file.mimeType)) {
+        throw new ValidationError('Application CV must be a PDF, Word or text file', 'UNSUPPORTED_CV_TYPE');
+      }
+      if (file.size <= 0 || file.size > config.MAX_UPLOAD_MB * 1024 * 1024) {
+        throw new ValidationError(
+          `Application CV must be between 1 byte and ${config.MAX_UPLOAD_MB} MB`,
+          'CV_SIZE_INVALID',
+        );
+      }
     },
   };
 }

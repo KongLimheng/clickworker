@@ -16,6 +16,7 @@ function savedJob(index: number): JobDto {
     khmerTitle: null,
     companyName: `Company ${index}`,
     companyLogoUrl: null,
+    coverUrl: null,
     category: 'Engineering & CAD',
     type: 'FULL_TIME',
     status: 'PUBLISHED',

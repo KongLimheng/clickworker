@@ -33,6 +33,8 @@ export const ApplicationSeekerSchema = z.object({
 export const ApplicationSchema = z.object({
   id: z.string(),
   stage: ApplicationStageSchema,
+  cvFileId: z.string().nullable(),
+  skills: z.array(z.string()),
   coverLetter: z.string().nullable(),
   expectedSalary: z.number().int().nullable(),
   matchScore: z.number().int().nullable(),
@@ -57,6 +59,8 @@ export const JobApplicationsResponseSchema = PaginatedSchema(ApplicationSchema).
 
 export const ApplyRequestSchema = z.strictObject({
   resumeId: IdSchema.optional().nullable(),
+  cvFileId: IdSchema.optional().nullable(),
+  skills: z.array(z.string().trim().min(1).max(80)).max(60).optional(),
   coverLetter: z.string().trim().max(5000).optional().nullable(),
   expectedSalary: z.number().int().min(0).max(1_000_000).optional().nullable(),
 });

@@ -45,6 +45,8 @@ export function serializeResume(
     workType: resume.workType,
     salary: salaryDto(resume),
     location: resume.location,
+    provinces: resume.provinces,
+    coverUrl: resume.coverUrl,
     yearsExperience: resume.yearsExperience,
     skills: resume.skills,
     languages: resume.languages,
@@ -80,6 +82,15 @@ export function serializeResume(
           program: entry.program,
           issuer: entry.issuer,
           year: entry.year,
+        }))
+      : [],
+    references: fullAccess
+      ? resume.references.map((entry) => ({
+          id: entry.id,
+          name: entry.name,
+          position: entry.position,
+          phone: entry.phone,
+          email: entry.email,
         }))
       : [],
     attachmentCount: resume.files.length,

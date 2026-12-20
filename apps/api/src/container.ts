@@ -94,6 +94,23 @@ export function createServices({ config, db, cache, redis, logger }: ServicesDep
   });
   const purchases = requirePurchases();
 
+  let payoutsService: ReturnType<typeof createPayoutsService> | null = null;
+  function requirePayouts(): ReturnType<typeof createPayoutsService> {
+    if (!payoutsService) throw new Error('Payouts service is not initialised yet');
+    return payoutsService;
+  }
+
+  const uploads = createUploadsService({
+    repo: createUploadsRepository(db),
+    resumes,
+    purchases,
+    audit,
+    storage: createStorage(config),
+    config,
+    logger,
+    payoutOwnerForFile: (fileId) => requirePayouts().receiptOwnerId(fileId),
+  });
+
   let applicationsService: ReturnType<typeof createApplicationsService> | null = null;
   function requireApplications(): ReturnType<typeof createApplicationsService> {
     if (!applicationsService) throw new Error('Applications service is not initialised yet');
@@ -119,6 +136,8 @@ export function createServices({ config, db, cache, redis, logger }: ServicesDep
     resumes,
     ats,
     audit,
+    users,
+    uploads,
   });
   const applications = requireApplications();
 
@@ -142,23 +161,6 @@ export function createServices({ config, db, cache, redis, logger }: ServicesDep
     users,
     jobs,
     audit,
-  });
-
-  let payoutsService: ReturnType<typeof createPayoutsService> | null = null;
-  function requirePayouts(): ReturnType<typeof createPayoutsService> {
-    if (!payoutsService) throw new Error('Payouts service is not initialised yet');
-    return payoutsService;
-  }
-
-  const uploads = createUploadsService({
-    repo: createUploadsRepository(db),
-    resumes,
-    purchases,
-    audit,
-    storage: createStorage(config),
-    config,
-    logger,
-    payoutOwnerForFile: (fileId) => requirePayouts().receiptOwnerId(fileId),
   });
 
   payoutsService = createPayoutsService({

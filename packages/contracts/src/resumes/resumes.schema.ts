@@ -41,6 +41,16 @@ export const ResumeCertificationSchema = z.object({
 
 export type ResumeCertificationDto = z.infer<typeof ResumeCertificationSchema>;
 
+export const ResumeReferenceSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  position: z.string().nullable(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+});
+
+export type ResumeReferenceDto = z.infer<typeof ResumeReferenceSchema>;
+
 export const ResumeContactSchema = z.object({
   phone: z.string().nullable(),
   email: z.string().nullable(),
@@ -66,6 +76,8 @@ export const ResumeSchema = z.object({
   workType: WorkTypeSchema,
   salary: SalarySchema,
   location: z.string(),
+  provinces: z.array(z.string()),
+  coverUrl: z.string().nullable(),
   yearsExperience: z.number().int(),
   skills: z.array(z.string()),
   languages: z.array(z.string()),
@@ -81,6 +93,7 @@ export const ResumeSchema = z.object({
   experience: z.array(ResumeExperienceSchema),
   education: z.array(ResumeEducationSchema),
   certifications: z.array(ResumeCertificationSchema),
+  references: z.array(ResumeReferenceSchema),
   attachmentCount: z.number().int().min(0),
   attachments: z.array(PublicFileSchema).optional(),
   contactLocked: z.boolean(),
@@ -143,6 +156,15 @@ const CertificationRequestSchema = z.strictObject({
   year: z.string().trim().max(20).nullable().optional(),
 });
 
+const ReferenceRequestSchema = z.strictObject({
+  name: z.string().trim().min(1).max(120),
+  position: z.string().trim().max(160).nullable().optional(),
+  phone: PhoneSchema.nullable().optional(),
+  email: EmailSchema.nullable().optional(),
+});
+
+export const ProvincesSchema = z.array(z.string().trim().min(1).max(80)).max(25);
+
 const resumeFields = {
   applicantName: z.string().trim().min(2).max(120).optional(),
   photoUrl: UrlFieldSchema,
@@ -155,6 +177,8 @@ const resumeFields = {
   salaryPeriod: SalaryPeriodSchema.default('MONTH'),
   salaryNegotiable: z.boolean().default(false),
   location: z.string().trim().min(2).max(120),
+  provinces: ProvincesSchema.default([]),
+  coverUrl: UrlFieldSchema,
   yearsExperience: z.number().int().min(0).max(60).default(0),
   skills: z.array(z.string().trim().min(1).max(80)).max(60).default([]),
   languages: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
@@ -170,6 +194,7 @@ const resumeFields = {
   experiences: z.array(ExperienceRequestSchema).max(20).default([]),
   education: z.array(EducationRequestSchema).max(10).default([]),
   certifications: z.array(CertificationRequestSchema).max(20).default([]),
+  references: z.array(ReferenceRequestSchema).max(10).default([]),
 };
 
 export const CreateResumeRequestSchema = z
@@ -197,6 +222,8 @@ export const UpdateResumeRequestSchema = z
     salaryPeriod: SalaryPeriodSchema.optional(),
     salaryNegotiable: z.boolean().optional(),
     location: resumeFields.location.optional(),
+    provinces: ProvincesSchema.optional(),
+    coverUrl: resumeFields.coverUrl,
     yearsExperience: z.number().int().min(0).max(60).optional(),
     skills: z.array(z.string().trim().min(1).max(80)).max(60).optional(),
     languages: z.array(z.string().trim().min(1).max(60)).max(20).optional(),
@@ -212,6 +239,7 @@ export const UpdateResumeRequestSchema = z
     experiences: z.array(ExperienceRequestSchema).max(20).optional(),
     education: z.array(EducationRequestSchema).max(10).optional(),
     certifications: z.array(CertificationRequestSchema).max(20).optional(),
+    references: z.array(ReferenceRequestSchema).max(10).optional(),
     submit: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {

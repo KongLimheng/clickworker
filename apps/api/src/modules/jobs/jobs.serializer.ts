@@ -20,6 +20,7 @@ export function serializeJob(job: Job, flags?: JobViewerFlags): JobDto {
     khmerTitle: job.khmerTitle,
     companyName: job.companyName,
     companyLogoUrl: job.companyLogoUrl,
+    coverUrl: job.coverUrl,
     category: job.category,
     type: job.type,
     status: expired ? 'EXPIRED' : job.status,
