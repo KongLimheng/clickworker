@@ -1,9 +1,13 @@
 import HeroSlider from './HeroSlider';
 import { setFilter, setSearchQuery } from '../jobs/store';
-import { useJobs } from '../jobs/useJobs';
+import { useJobsShallowSelector } from '../state/hooks';
 
 export default function Hero() {
-  const jobsState = useJobs();
+  const filters = useJobsShallowSelector((jobs) => ({
+    q: jobs.filters.q,
+    location: jobs.filters.location,
+    type: jobs.filters.type,
+  }));
   return (
     <section id="hero" className="relative overflow-hidden hero-tech border-b border-slate-800">
       <div className="absolute -top-24 -right-24 w-96 h-96 bg-cwBlue/20 rounded-full blur-3xl pointer-events-none" />
@@ -42,7 +46,7 @@ export default function Hero() {
                   <input
                     type="text"
                     id="hero-search-input"
-                    value={jobsState.filters.q}
+                    value={filters.q}
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder="Job title, skill, or keyword..."
                     data-i18n-placeholder="hero_search_placeholder"
@@ -53,7 +57,7 @@ export default function Hero() {
                   <i className="fa-solid fa-location-dot text-cwRed text-xs absolute left-3.5" />
                   <select
                     id="hero-location-select"
-                    value={jobsState.filters.location}
+                    value={filters.location}
                     onChange={(event) => setFilter('location', event.target.value)}
                     className="w-full pl-9 pr-3 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-cwBlue focus:bg-white transition appearance-none"
                   >
@@ -70,7 +74,7 @@ export default function Hero() {
                   <i className="fa-solid fa-clock text-cwBlue text-xs absolute left-3" />
                   <select
                     id="hero-type-select"
-                    value={jobsState.filters.type}
+                    value={filters.type}
                     onChange={(event) => setFilter('type', event.target.value)}
                     className="w-full pl-8 pr-2 py-3 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-cwBlue focus:bg-white transition appearance-none"
                   >

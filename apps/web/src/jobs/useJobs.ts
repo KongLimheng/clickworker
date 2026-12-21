@@ -1,9 +1,9 @@
-/** React subscription hook for the Zustand API-backed jobs slice store. */
+/** React subscription hook for the root store's jobs slice. */
 import { useStore } from 'zustand';
 
-import { jobsStore } from './store';
+import { rootStore } from '../state/root';
 
 /** Returns the latest jobs slice snapshot and re-renders when it changes. */
 export function useJobs() {
-  return useStore(jobsStore);
+  return useStore(rootStore, (state) => state.jobs);
 }

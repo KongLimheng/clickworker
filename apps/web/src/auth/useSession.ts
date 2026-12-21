@@ -1,12 +1,12 @@
 /**
- * React binding for the Zustand API session store. Components re-render on
- * login, refresh, profile updates or logout.
+ * React binding for the root store's auth session slice. Components re-render
+ * when the session status/user changes.
  */
 import { useStore } from 'zustand';
 
 import { session, type SessionSnapshot } from './session';
 
-/** Subscribes a React component to the API-backed auth session store. */
+/** Subscribes a React component to the API-backed auth session slice. */
 export function useSession(): SessionSnapshot {
-  return useStore(session.store);
+  return useStore(session.root, (state) => state.session);
 }

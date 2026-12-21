@@ -1,77 +1,71 @@
 /**
- * API-backed Zustand store for the LinkedIn-style messaging dock. Threads,
- * messages, sending and mark-read all go through the typed ClickworkerApi
- * client; the legacy localStorage chat data is never read or written here.
+ * API-backed domain actions for the chat slice of the root Zustand store.
+ * Threads, messages, sending and mark-read all go through the typed
+ * ClickworkerApi client; legacy localStorage chat data is never read or written.
  */
 import type { ChatMessageDto, ChatThreadDto } from '@repo/contracts';
-import { createStore } from 'zustand/vanilla';
 
 import { session, type SessionSnapshot } from '../auth/session';
 import { api, ApiError } from '../lib/api';
+import { rootStore } from '../state/root';
+import {
+  initialChatState,
+  type ChatState,
+  type ChatStateUpdate,
+  type ChatTab,
+} from '../state/slices/chatSlice';
 import { chatErrorMessage } from './errors';
 import { maxChatWindows, sortThreadsByRecent, threadIsOther } from './format';
 
-export type ChatTab = 'focused' | 'other';
+export type { ChatMessagesState, ChatState, ChatTab, ChatWindowState } from '../state/slices/chatSlice';
 
-export interface ChatMessagesState {
-  status: 'loading' | 'ready' | 'error';
-  messages: ChatMessageDto[];
-  error: string | null;
+/** Compatibility store adapter over the root store's chat slice. */
+export interface CompatibleChatStore {
+  getState(): ChatState;
+  getInitialState(): ChatState;
+  setState(update: ChatStateUpdate): void;
+  subscribe(listener: (state: ChatState, previousState: ChatState) => void): () => void;
 }
 
-export interface ChatWindowState {
-  id: string;
-  minimized: boolean;
-}
-
-export interface ChatState {
-  status: 'idle' | 'loading' | 'ready' | 'error';
-  error: string | null;
-  threads: ChatThreadDto[];
-  query: string;
-  tab: ChatTab;
-  unread: number;
-  inboxOpen: boolean;
-  windows: ChatWindowState[];
-  messages: Record<string, ChatMessagesState>;
-  sending: Record<string, boolean>;
-  sendErrors: Record<string, string | null>;
-}
-
-const initialState: ChatState = {
-  status: 'idle',
-  error: null,
-  threads: [],
-  query: '',
-  tab: 'focused',
-  unread: 0,
-  inboxOpen: false,
-  windows: [],
-  messages: {},
-  sending: {},
-  sendErrors: {},
+/** The root store's chat slice is the single source of truth. */
+export const chatStore: CompatibleChatStore = {
+  getState: () => rootStore.getState().chat,
+  getInitialState: () => initialChatState,
+  setState: (update) => rootStore.getState().setChat(update),
+  subscribe: (listener) => {
+    let previous = rootStore.getState().chat;
+    return rootStore.subscribe((state) => {
+      if (state.chat === previous) return;
+      const old = previous;
+      previous = state.chat;
+      listener(state.chat, old);
+    });
+  },
 };
 
-export const chatStore = createStore<ChatState>()(() => initialState);
 let started = false;
 let lastSessionKey = '';
 let threadsRequestId = 0;
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
-/** Publishes the next snapshot to Zustand React/bridge subscribers. */
-function setState(update: Partial<ChatState> | ((current: ChatState) => ChatState)): void {
-  if (typeof update === 'function') chatStore.setState((current) => update(current));
-  else chatStore.setState(update);
+/** Publishes the next snapshot into the root chat slice. */
+function setState(update: ChatStateUpdate): void {
+  rootStore.getState().setChat(update);
 }
 
 /** Current chat store snapshot. */
 export function getChatState(): ChatState {
-  return chatStore.getState();
+  return rootStore.getState().chat;
 }
 
-/** Subscribes to chat store changes; returns an unsubscribe function. */
+/** Subscribes to chat slice changes; returns an unsubscribe function. */
 export function subscribeChat(listener: () => void): () => void {
-  return chatStore.subscribe(listener);
+  let previous = rootStore.getState().chat;
+  return rootStore.subscribe((state) => {
+    if (state.chat === previous) return;
+    previous = state.chat;
+    listener();
+  });
 }
 
 /** Clears all per-user chat state (windows, messages, inbox, unread). */
@@ -81,7 +75,7 @@ function clearForAnonymous(): void {
     searchTimer = null;
   }
   threadsRequestId += 1;
-  setState(initialState);
+  rootStore.getState().resetChat();
 }
 
 /** Handles login/logout transitions by loading or clearing the current user's inbox. */
@@ -160,7 +154,7 @@ export function setQuery(query: string): void {
 
 /** Changes the Focused / Other tab (purely client-side split). */
 export function setTab(tab: ChatTab): void {
-  setState({ tab });
+  rootStore.getState().setChatTab(tab);
 }
 
 /** Opens the inbox, prompting login if the visitor is signed out. */
