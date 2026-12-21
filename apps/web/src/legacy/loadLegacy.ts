@@ -15,7 +15,6 @@ const SCRIPTS = [
   'features/candidate-portal',
   'features/account-settings',
   'features/ats-pipeline',
-  'core/ui-helpers',
   'features/talent-board',
   'features/ai-generator',
   'features/resume-sales',
