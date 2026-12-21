@@ -9,7 +9,11 @@ export default function AtsEmployer() {
             <span className="text-xs font-extrabold uppercase tracking-wider text-cwRed">
               Cloud Applicant Tracking System (ATS)
             </span>
-            <h2 className="font-display font-extrabold text-2xl sm:text-4xl text-cwNavy mt-1">
+            <h2
+              className="font-display font-extrabold text-2xl sm:text-4xl text-cwNavy mt-1 focus:outline-none"
+              data-route-heading
+              tabIndex={-1}
+            >
               <i className="fa-solid fa-diagram-project h-icon" aria-hidden="true" />
               <span data-i18n="ats_title">{"Manage Your Candidate's Talents Anywhere at Any Time"}</span>
             </h2>

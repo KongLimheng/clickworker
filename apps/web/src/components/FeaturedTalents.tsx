@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { ResumeDto } from '@repo/contracts';
 
+import { Link } from 'react-router-dom';
+
 import { useSession } from '../auth/useSession';
 import { api } from '../lib/api';
 import { jobsErrorMessage } from '../jobs/errors';
@@ -264,9 +266,9 @@ export default function FeaturedTalents() {
           </h2>
           <p className="text-slate-300 text-sm sm:text-base mt-2">
             Skills, experience and availability at a glance. Phone and email unlock for employers on the{' '}
-            <a href="#talent" className="text-sky-300 font-bold hover:underline">
+            <Link to="/talent" className="text-sky-300 font-bold hover:underline">
               Talent Board
-            </a>
+            </Link>
             .
           </p>
         </div>

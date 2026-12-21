@@ -1,5 +1,7 @@
-import { inline } from '../legacy/inline';
+import { Link } from 'react-router-dom';
+
 import { openLegalCenter } from '../legal/events';
+import { ROUTES } from '../routes/paths';
 
 export default function SiteFooter() {
   return (
@@ -8,9 +10,12 @@ export default function SiteFooter() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-slate-800">
           <div className="space-y-4">
             <div className="inline-block bg-white rounded-xl px-3 py-2">
-              <a
-                href="#"
-                onClick={inline('return scrollToPageTop(event)')}
+              <Link
+                to={ROUTES.home}
+                onClick={() => {
+                  window.DASH?.close?.();
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
                 aria-label="Back to top"
                 title="Back to top"
                 className="block"
@@ -20,7 +25,7 @@ export default function SiteFooter() {
                   alt="ClickWorker – Smart Recruitment • Cloud ATS"
                   className="h-12 w-auto"
                 />
-              </a>
+              </Link>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed">
               {
@@ -32,24 +37,24 @@ export default function SiteFooter() {
             <h4 className="font-display font-bold text-white text-sm mb-4">Platform</h4>
             <ul className="space-y-2.5 text-xs">
               <li>
-                <a href="#jobs" className="hover:text-white transition">
+                <Link to={ROUTES.jobs} className="hover:text-white transition">
                   Browse Open Positions
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#how-it-works" className="hover:text-white transition">
+                <Link to={ROUTES.howItWorks} className="hover:text-white transition">
                   {'3 Core Pillars & Business Model'}
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#ats-employer" className="hover:text-white transition">
+                <Link to={ROUTES.ats} className="hover:text-white transition">
                   Cloud ATS Pipeline
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#leadership" className="hover:text-white transition">
+                <Link to={ROUTES.about} className="hover:text-white transition">
                   About Us
-                </a>
+                </Link>
               </li>
               <li className="pt-2 text-[10px] uppercase tracking-wider text-slate-500 font-bold">Legal</li>
               <li>

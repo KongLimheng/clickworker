@@ -1,4 +1,7 @@
+import { Link } from 'react-router-dom';
+
 import { inline } from '../legacy/inline';
+import { ROUTES } from '../routes/paths';
 
 export default function EmployerTopBanner() {
   return (
@@ -30,13 +33,13 @@ export default function EmployerTopBanner() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2 text-xs font-bold">
-          <a
-            href="#ats-employer"
+          <Link
+            to={ROUTES.ats}
             className="px-3.5 py-2 rounded-xl bg-white text-cwNavy hover:bg-blue-50 transition"
           >
             <i className="fa-solid fa-table-columns" />
             {' Hiring Pipeline'}
-          </a>
+          </Link>
           <button
             type="button"
             onClick={inline('openEmployerProfile()')}
@@ -45,9 +48,12 @@ export default function EmployerTopBanner() {
             <i className="fa-solid fa-building-user" />
             {' Company profile'}
           </button>
-          <a href="#talent" className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 transition">
+          <Link
+            to={ROUTES.talent}
+            className="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 transition"
+          >
             <i className="fa-solid fa-users" /> <span data-i18n="nav_talent">Job Seeker</span>
-          </a>
+          </Link>
           <button
             type="button"
             data-post-job=""
