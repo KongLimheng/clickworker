@@ -13,9 +13,15 @@ export function companyRoutes(users: UsersService): FastifyPluginAsyncZod {
   return async (app) => {
     app.get(
       '/companies',
-      { schema: { querystring: CompanyListQuerySchema, response: { 200: CompanyListSchema } } },
+      {
+        preHandler: [app.optionalAuth],
+        schema: { querystring: CompanyListQuerySchema, response: { 200: CompanyListSchema } },
+      },
       async (request) => {
-        const { data, total } = await users.listCompanies(request.query);
+        // Contact person details are only shown to signed-in users; the directory itself is public.
+        const { data, total } = await users.listCompanies(request.query, {
+          includeContact: Boolean(request.authUser),
+        });
         return { data, meta: paginationMeta(total, request.query.page, request.query.limit) };
       },
     );
@@ -23,10 +29,13 @@ export function companyRoutes(users: UsersService): FastifyPluginAsyncZod {
     app.get(
       '/companies/:slug',
       {
+        preHandler: [app.optionalAuth],
         schema: { params: CompanySlugParamsSchema, response: { 200: CompanyResponseSchema } },
       },
       async (request) => {
-        const company = await users.getCompanyBySlug(request.params.slug);
+        const company = await users.getCompanyBySlug(request.params.slug, {
+          includeContact: Boolean(request.authUser),
+        });
         return { company };
       },
     );

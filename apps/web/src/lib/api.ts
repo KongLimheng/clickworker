@@ -239,6 +239,19 @@ export class ClickworkerApi {
     });
   }
 
+  /**
+   * Fetches a protected file body with the current access token (with one
+   * refresh retry on 401) so private CVs and receipts work without public URLs.
+   */
+  async downloadBlob(path: string): Promise<Blob> {
+    const response = await this.send(path, { method: 'GET' });
+    if (!response.ok) {
+      const body: unknown = await response.json().catch(() => null);
+      throw new ApiError(response.status, toApiErrorBody(body));
+    }
+    return response.blob();
+  }
+
   patch<T>(path: string, schema: z.ZodType<T>, payload: unknown): Promise<T> {
     return this.request(schema, path, { method: 'PATCH', body: JSON.stringify(payload) });
   }
@@ -407,6 +420,11 @@ export class ClickworkerApi {
         idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
       ),
     cancel: (id: string) => this.delete(`/payouts/${id}`, z.void()),
+  };
+
+  readonly files = {
+    /** Downloads a file body through the authenticated API (public or private with access). */
+    content: (id: string): Promise<Blob> => this.downloadBlob(`/files/${encodeURIComponent(id)}`),
   };
 }
 

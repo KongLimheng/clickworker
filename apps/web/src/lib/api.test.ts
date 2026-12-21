@@ -343,6 +343,35 @@ describe('ClickworkerApi', () => {
     expect(init.body).toBeInstanceOf(FormData);
   });
 
+  it('downloads private file blobs with the bearer token and surfaces lock errors', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const blob = new Blob(['cv-bytes'], { type: 'application/pdf' });
+    fetchMock.mockResolvedValueOnce(new Response(blob, { status: 200 }));
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(
+        { error: { code: 'FILE_LOCKED', message: 'Unlock this resume to download its files' } },
+        403,
+      ),
+    );
+    const api = new ClickworkerApi(BASE_URL);
+    api.setAccessToken('file-token');
+
+    const downloaded = await api.files.content('file-1');
+
+    expect(downloaded).toBeInstanceOf(Blob);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE_URL}/files/file-1`);
+    const init = fetchMock.mock.calls[0]?.[1];
+    if (!(init?.headers instanceof Headers)) throw new Error('expected Headers instance');
+    expect(init.headers.get('Authorization')).toBe('Bearer file-token');
+
+    await expect(api.files.content('file-2')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 403,
+      code: 'FILE_LOCKED',
+    });
+  });
+
   it('lists, creates, updates and removes employer selections', async () => {
     const fetchMock = vi.fn<typeof fetch>();
     vi.stubGlobal('fetch', fetchMock);

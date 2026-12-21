@@ -8,12 +8,14 @@ import { installLegacyAuthBridge } from './auth/legacy-bridge';
 import { installLegacyJobsBridge } from './jobs/bridge';
 import { installLegacyChatBridge } from './chat/bridge';
 import { installLegacyResumeBridge } from './resume/bridge';
+import { installLegacyFilesBridge } from './files/bridge';
 
 // Install the API session and jobs bridges before App starts loading the legacy scripts.
 installLegacyAuthBridge();
 installLegacyJobsBridge();
 installLegacyChatBridge();
 installLegacyResumeBridge();
+installLegacyFilesBridge();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Root element #root not found');
