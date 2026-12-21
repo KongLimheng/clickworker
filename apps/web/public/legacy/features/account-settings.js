@@ -304,7 +304,8 @@
             <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Saved / Bookmarked Jobs (${savedJobsList.length})</div>
             ${savedJobsList.map(sj => `
               <div class="bg-white p-3 rounded-xl border border-amber-200 flex items-center justify-between gap-2">
-                <div class="min-w-0">
+                ${sj.coverUrl ? `<img src="${esc(sj.coverUrl)}" alt="" class="w-16 h-12 rounded-lg object-cover border border-slate-200 shrink-0" />` : ''}
+                <div class="min-w-0 flex-1">
                   <div class="text-xs font-bold text-cwNavy truncate">${sj.title}</div>
                   <div class="text-[11px] text-slate-500">${sj.salary} • ${sj.location}</div>
                 </div>
