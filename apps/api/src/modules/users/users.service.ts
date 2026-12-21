@@ -203,9 +203,9 @@ export function createUsersService(repo: UsersRepository) {
 
     async getPublicProfile(id: string) {
       const user = await repo.findById(id);
-      if (!user) throw new NotFoundError('User not found');
-      if (user.role !== 'EMPLOYER') {
-        throw new ValidationError('Use the talent board to view job seeker profiles');
+      // Non-employer accounts look the same as unknown ids so ids cannot be probed by role.
+      if (!user || user.role !== 'EMPLOYER') {
+        throw new NotFoundError('User not found');
       }
       return {
         id: user.id,
@@ -215,23 +215,30 @@ export function createUsersService(repo: UsersRepository) {
       };
     },
 
-    async listCompanies(query: {
-      page: number;
-      limit: number;
-      q?: string;
-      sector?: string;
-    }): Promise<{ data: CompanyDto[]; total: number }> {
+    async listCompanies(
+      query: {
+        page: number;
+        limit: number;
+        q?: string;
+        sector?: string;
+      },
+      options: { includeContact?: boolean } = {},
+    ): Promise<{ data: CompanyDto[]; total: number }> {
       const { total, employers } = await repo.listEmployers(
         { ...(query.q ? { q: query.q } : {}), ...(query.sector ? { sector: query.sector } : {}) },
         toPagination(query),
       );
-      return { data: employers.map((employer) => serializeCompany(employer)), total };
+      const includeContact = options.includeContact ?? true;
+      return {
+        data: employers.map((employer) => serializeCompany(employer, { includeContact })),
+        total,
+      };
     },
 
-    async getCompanyBySlug(slug: string): Promise<CompanyDto> {
+    async getCompanyBySlug(slug: string, options: { includeContact?: boolean } = {}): Promise<CompanyDto> {
       const employer = await repo.findEmployerBySlug(slug);
       if (!employer) throw new NotFoundError('Company not found');
-      return serializeCompany(employer);
+      return serializeCompany(employer, { includeContact: options.includeContact ?? true });
     },
 
     async listForAdmin(

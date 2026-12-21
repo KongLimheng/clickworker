@@ -44,7 +44,11 @@ export function serializeUser(user: User, options: { includePrivate?: boolean } 
 
 export type CompanyRecord = User & { _count?: { jobs?: number } };
 
-export function serializeCompany(employer: CompanyRecord, openJobsOverride?: number): CompanyDto {
+export function serializeCompany(
+  employer: CompanyRecord,
+  options: { openJobs?: number; includeContact?: boolean } = {},
+): CompanyDto {
+  const includeContact = options.includeContact ?? true;
   return {
     id: employer.id,
     name: employer.companyName || employer.contactName || 'Employer',
@@ -55,9 +59,9 @@ export function serializeCompany(employer: CompanyRecord, openJobsOverride?: num
     address: employer.companyAddress,
     website: employer.companyWebsite,
     description: employer.companyDescription,
-    contactName: employer.contactName,
-    contactTitle: employer.contactTitle,
-    openJobs: openJobsOverride ?? employer._count?.jobs ?? 0,
+    contactName: includeContact ? employer.contactName : null,
+    contactTitle: includeContact ? employer.contactTitle : null,
+    openJobs: options.openJobs ?? employer._count?.jobs ?? 0,
     createdAt: employer.createdAt.toISOString(),
   };
 }

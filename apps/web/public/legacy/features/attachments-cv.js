@@ -272,6 +272,15 @@
       const meta = ((resumes.find(x => x.id === resumeId) || {}).attachments || []).find(a => a.id === fileId);
       let blob = null;
       try { blob = await idbGet(fileId); } catch (e) { /* handled below */ }
+      // API-stored files live behind /v1/files/:id, which needs the Bearer token.
+      if (!blob && meta && (meta.serverFile || meta.url) && window.cwFilesBridge && typeof window.cwFilesBridge.download === 'function') {
+        try {
+          blob = await window.cwFilesBridge.download(meta.serverFile ? meta.id : fileId);
+        } catch (e) {
+          showToast(window.cwFilesBridge.errorMessage ? window.cwFilesBridge.errorMessage(e) : 'Could not download this file');
+          return;
+        }
+      }
       if (!meta || !blob) { showToast('This file is not available in this browser'); return; }
       const url = URL.createObjectURL(blob), a = document.createElement('a');
       a.href = url;
