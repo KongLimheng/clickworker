@@ -1,20 +1,16 @@
 /**
- * In-memory auth session store backed by Zustand. Restores the HttpOnly refresh
- * cookie on startup, keeps the access token in the API client memory only, and
- * notifies React and legacy bridge subscribers.
+ * In-memory auth session controller backed by the root Zustand store's session
+ * slice. Restores the HttpOnly refresh cookie on startup, keeps the access
+ * token in the API client memory only, and notifies React and legacy bridges.
  */
 import type { ApiUser, AuthResponse } from '@repo/contracts';
-import { createStore, type StoreApi } from 'zustand/vanilla';
+import type { StoreApi } from 'zustand/vanilla';
 
 import { api, type ProfileUpdateInput, type RegisterInput } from '../lib/api';
+import { createRootStore, rootStore, type RootStore } from '../state/root';
+import { initialSessionSnapshot, type SessionSnapshot } from '../state/slices/sessionSlice';
 
-export type SessionStatus = 'loading' | 'authenticated' | 'anonymous';
-
-/** What React (and the legacy bridge) can observe about the current session. */
-export interface SessionSnapshot {
-  status: SessionStatus;
-  user: ApiUser | null;
-}
+export type { SessionSnapshot, SessionStatus } from '../state/slices/sessionSlice';
 
 export type SessionListener = (snapshot: SessionSnapshot) => void;
 
@@ -37,9 +33,10 @@ export interface SessionApi {
 }
 
 export interface SessionStore {
-  /** Underlying Zustand store used by React through `useStore`. */
+  /** Root store that owns the canonical session slice. */
+  root: RootStore;
+  /** Read-only session-slice adapter kept for compatibility with older callers. */
   store: StoreApi<SessionSnapshot>;
-  /** Compatibility read API for the legacy bridge and unit tests. */
   getSnapshot(): SessionSnapshot;
   subscribe(listener: SessionListener): () => void;
   restore(): Promise<SessionSnapshot>;
@@ -49,20 +46,53 @@ export interface SessionStore {
   completeProfile(payload: ProfileUpdateInput): Promise<ApiUser>;
 }
 
+/** Builds a StoreApi-compatible adapter over the root store's session slice. */
+function createSessionSliceAdapter(root: RootStore): StoreApi<SessionSnapshot> {
+  const getState = () => root.getState().session;
+  const subscribe: StoreApi<SessionSnapshot>['subscribe'] = (listener) => {
+    let previous = root.getState().session;
+    return root.subscribe((state) => {
+      if (state.session === previous) return;
+      const old = previous;
+      previous = state.session;
+      listener(state.session, old);
+    });
+  };
+  const adapter = {
+    getState,
+    getInitialState: () => initialSessionSnapshot,
+    setState: (
+      partial:
+        | SessionSnapshot
+        | Partial<SessionSnapshot>
+        | ((state: SessionSnapshot) => SessionSnapshot | Partial<SessionSnapshot>),
+    ) => {
+      const current = root.getState().session;
+      const next = typeof partial === 'function' ? partial(current) : partial;
+      root.getState().setSession({ ...current, ...next });
+    },
+    subscribe,
+  };
+  return adapter as unknown as StoreApi<SessionSnapshot>;
+}
+
 /**
- * Creates the session store: access token in memory, user in memory, and a
- * refresh call that restores the HttpOnly cookie session on page load.
+ * Creates the session controller: access token in memory, user in the root
+ * session slice, and a refresh call that restores the HttpOnly cookie session.
  */
-export function createSessionStore(client: SessionApi): SessionStore {
-  const store = createStore<SessionSnapshot>()(() => ({ status: 'loading', user: null }));
+export function createSessionStore(
+  client: SessionApi,
+  root: RootStore = createRootStore({ persist: false, devtools: false }),
+): SessionStore {
   let restorePromise: Promise<SessionSnapshot> | null = null;
   // Incremented on every explicit auth action so a slow restore cannot
   // overwrite a login/logout that happened after it started.
   let version = 0;
+  const store = createSessionSliceAdapter(root);
 
-  /** Publishes a snapshot to Zustand subscribers (React and legacy bridge). */
+  /** Publishes a snapshot into the root session slice. */
   function emit(next: SessionSnapshot): void {
-    store.setState(next, true);
+    root.getState().setSession(next);
   }
 
   /** Drops the in-memory token and marks the session anonymous. */
@@ -97,7 +127,7 @@ export function createSessionStore(client: SessionApi): SessionStore {
 
   /** Restores a cookie session once, sharing concurrent restore calls. */
   async function restore(): Promise<SessionSnapshot> {
-    const current = store.getState();
+    const current = root.getState().session;
     if (current.status === 'authenticated') return current;
     if (restorePromise) return restorePromise;
     const restoreVersion = version;
@@ -110,7 +140,7 @@ export function createSessionStore(client: SessionApi): SessionStore {
       } finally {
         restorePromise = null;
       }
-      return store.getState();
+      return root.getState().session;
     })();
     return restorePromise;
   }
@@ -123,7 +153,7 @@ export function createSessionStore(client: SessionApi): SessionStore {
       apply(result);
       return result.user;
     } catch (error) {
-      if (store.getState().status !== 'authenticated') clear();
+      if (root.getState().session.status !== 'authenticated') clear();
       throw error;
     }
   }
@@ -136,7 +166,7 @@ export function createSessionStore(client: SessionApi): SessionStore {
       apply(result);
       return result.user;
     } catch (error) {
-      if (store.getState().status !== 'authenticated') clear();
+      if (root.getState().session.status !== 'authenticated') clear();
       throw error;
     }
   }
@@ -161,9 +191,10 @@ export function createSessionStore(client: SessionApi): SessionStore {
   }
 
   return {
+    root,
     store,
-    getSnapshot: () => store.getState(),
-    subscribe: (listener) => store.subscribe((state) => listener(state)),
+    getSnapshot: () => root.getState().session,
+    subscribe: (listener) => store.subscribe((snapshot) => listener(snapshot)),
     restore,
     login,
     register,
@@ -172,5 +203,5 @@ export function createSessionStore(client: SessionApi): SessionStore {
   };
 }
 
-/** App-wide session store backed by the real API client. */
-export const session = createSessionStore(api);
+/** App-wide session controller backed by the root store and real API client. */
+export const session = createSessionStore(api, rootStore);

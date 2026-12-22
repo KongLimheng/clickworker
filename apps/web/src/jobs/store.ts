@@ -1,111 +1,44 @@
 /**
- * API-backed state for the Jobs slice, managed by a Zustand vanilla store.
- * React components subscribe through `useStore`, while legacy screens call the
- * bridge actions. Every job list, saved bookmark, application and employer post
- * goes through the typed ClickworkerApi client.
+ * API-backed domain actions for the Jobs slice of the root Zustand store.
+ * React components subscribe through the root store selectors, while legacy
+ * screens call the bridge actions. Every job list, saved bookmark, application
+ * and employer post goes through the typed ClickworkerApi client.
  */
 import type { ApplicationDto, CompanyDto, CreateJobRequestSchema, JobDto } from '@repo/contracts';
 import type { z } from 'zod';
-import { createStore } from 'zustand/vanilla';
 
 import { session, type SessionSnapshot } from '../auth/session';
 import { api } from '../lib/api';
+import { rootStore } from '../state/root';
+import {
+  initialJobsState,
+  type JobsFilters,
+  type JobsState,
+  type JobsStateUpdate,
+  type LimitOption,
+} from '../state/slices/jobsSlice';
 import { pickCompanyMatch } from './company';
 import type { JobUpdatePayload } from './edit';
 import { jobsErrorMessage } from './errors';
 import { companyFromJob, jobTypeFromLabel, jobTypeLabel, rankSimilarJobs } from './format';
 
-/** Values offered by the "Show" page-size selector. */
-export type LimitOption = '5' | '6' | '8' | '10' | '50' | 'ALL';
-
-/** Client-side filters mirroring the Hero and Job Board controls. */
-export interface JobsFilters {
-  q: string;
-  category: string;
-  type: string;
-  location: string;
-}
-
-/** Open Easy Apply modal state, including similar-job navigation. */
-export interface JobModalState {
-  open: boolean;
-  loading: boolean;
-  error: string | null;
-  job: JobDto | null;
-  nav: JobDto[];
-  navIndex: number;
-}
-
-/** Open job detail split-panel state. */
-export interface JobSplitState {
-  open: boolean;
-  loading: boolean;
-  error: string | null;
-  base: JobDto | null;
-  selectedId: string | null;
-  jobs: JobDto[];
-  detail: boolean;
-}
-
-/** Open company profile modal state. */
-export interface CompanyState {
-  open: boolean;
-  loading: boolean;
-  error: string | null;
-  company: CompanyDto | null;
-  jobs: JobDto[];
-  highlightJobId: string | null;
-}
-
-/** Complete snapshot rendered by the Jobs, JobModal, JobSplit and CompanyModal components. */
-export interface JobsState {
-  status: 'loading' | 'ready' | 'error';
-  error: string | null;
-  jobs: JobDto[];
-  total: number;
-  filters: JobsFilters;
-  savedOnly: boolean;
-  limit: LimitOption;
-  view: 'list' | 'box';
-  savedCount: number;
-  applicationCount: number;
-  savedIds: string[];
-  applications: ApplicationDto[];
-  legacyJobs: JobDto[];
-  savingIds: string[];
-  modal: JobModalState;
-  split: JobSplitState;
-  company: CompanyState;
-  postOpen: boolean;
-  shareJob: JobDto | null;
-}
+export type {
+  CompanyState,
+  JobModalState,
+  JobSplitState,
+  JobsFilters,
+  JobsState,
+  LimitOption,
+} from '../state/slices/jobsSlice';
 
 /** Payload accepted by the post-job form and forwarded to POST /jobs. */
 export type CreateJobInput = z.input<typeof CreateJobRequestSchema>;
 
 const LIMIT_OPTIONS: readonly LimitOption[] = ['5', '6', '8', '10', '50', 'ALL'];
 
-/** Reads the remembered list/box view for the job board (UI-only localStorage). */
-function readStoredView(): 'list' | 'box' {
-  try {
-    const saved = localStorage.getItem('cw_view_jobs');
-    return saved === 'box' ? 'box' : 'list';
-  } catch {
-    return 'list';
-  }
-}
-
-/** Persists the job board list/box choice; failures fall back to this visit only. */
-function storeView(view: 'list' | 'box'): void {
-  try {
-    localStorage.setItem('cw_view_jobs', view);
-  } catch {
-    // Private browsing can reject writes; the in-memory state still works.
-  }
-}
-
-/** Shows a toast through the legacy toast helper when the legacy UI is loaded. */
+/** Records a toast notification and shows it through the legacy toast helper. */
 export function showJobToast(message: string): void {
+  rootStore.getState().pushNotification(message, 'info');
   if (typeof window.showToast === 'function') window.showToast(message);
 }
 
@@ -163,56 +96,53 @@ function withSavedFlag(job: JobDto, jobId: string, saved: boolean): JobDto {
   return job.id === jobId ? { ...job, savedByMe: saved } : job;
 }
 
-const initialState: JobsState = {
-  status: 'loading',
-  error: null,
-  jobs: [],
-  total: 0,
-  filters: { q: '', category: 'ALL', type: 'ALL', location: 'Phnom Penh' },
-  savedOnly: false,
-  limit: '6',
-  view: readStoredView(),
-  savedCount: 0,
-  applicationCount: 0,
-  savedIds: [],
-  applications: [],
-  legacyJobs: [],
-  savingIds: [],
-  modal: { open: false, loading: false, error: null, job: null, nav: [], navIndex: 0 },
-  split: {
-    open: false,
-    loading: false,
-    error: null,
-    base: null,
-    selectedId: null,
-    jobs: [],
-    detail: false,
+/** Compatibility store adapter over the root store's jobs slice. */
+export interface CompatibleJobsStore {
+  getState(): JobsState;
+  getInitialState(): JobsState;
+  setState(update: JobsStateUpdate): void;
+  subscribe(listener: (state: JobsState, previousState: JobsState) => void): () => void;
+}
+
+/** The root store's jobs slice is the single source of truth. */
+export const jobsStore: CompatibleJobsStore = {
+  getState: () => rootStore.getState().jobs,
+  getInitialState: () => initialJobsState,
+  setState: (update) => rootStore.getState().setJobs(update),
+  subscribe: (listener) => {
+    let previous = rootStore.getState().jobs;
+    return rootStore.subscribe((state) => {
+      if (state.jobs === previous) return;
+      const old = previous;
+      previous = state.jobs;
+      listener(state.jobs, old);
+    });
   },
-  company: { open: false, loading: false, error: null, company: null, jobs: [], highlightJobId: null },
-  postOpen: false,
-  shareJob: null,
 };
 
-export const jobsStore = createStore<JobsState>()(() => initialState);
 let started = false;
 let jobsRequestId = 0;
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 let lastSessionKey = '';
 
-/** Publishes the next immutable snapshot to Zustand React/bridge subscribers. */
-function setState(update: Partial<JobsState> | ((current: JobsState) => JobsState)): void {
-  if (typeof update === 'function') jobsStore.setState((current) => update(current));
-  else jobsStore.setState(update);
+/** Publishes the next immutable snapshot into the root jobs slice. */
+function setState(update: JobsStateUpdate): void {
+  rootStore.getState().setJobs(update);
 }
 
 /** Returns the current jobs slice snapshot. */
 export function getJobsState(): JobsState {
-  return jobsStore.getState();
+  return rootStore.getState().jobs;
 }
 
-/** Subscribes a listener to every jobs slice state change; returns an unsubscribe function. */
+/** Subscribes a listener to jobs slice changes; returns an unsubscribe function. */
 export function subscribeJobs(listener: () => void): () => void {
-  return jobsStore.subscribe(listener);
+  let previous = rootStore.getState().jobs;
+  return rootStore.subscribe((state) => {
+    if (state.jobs === previous) return;
+    previous = state.jobs;
+    listener();
+  });
 }
 
 /** Finds a job from any cached source so modals can reuse list rows. */
@@ -405,8 +335,7 @@ export function setLimit(value: LimitOption): void {
 
 /** Switches list/box presentation and remembers it as UI-only localStorage state. */
 export function setView(view: 'list' | 'box'): void {
-  setState({ view });
-  storeView(view);
+  rootStore.getState().setJobsView(view);
 }
 
 /** Saves or unsaves a job for the signed-in user and keeps counts/list flags in sync. */

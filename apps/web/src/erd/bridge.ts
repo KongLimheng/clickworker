@@ -7,6 +7,7 @@ import type { PaymentStatus, PurchaseDto, SelectionDto } from '@repo/contracts';
 
 import { session } from '../auth/session';
 import { api, type ClickworkerApi } from '../lib/api';
+import { rootStore } from '../state/root';
 import {
   apiErrorMessage,
   formatRemaining,
@@ -216,6 +217,7 @@ export function installLegacyErdBridge(client: ErdApiClient = api): void {
   let pendingPurchases: LegacyPurchase[] | null = null;
 
   const applySelections = (rows: LegacySelection[]) => {
+    rootStore.getState().setErdSelections(rows);
     if (typeof window.cwApplySelectionsSnapshot !== 'function') {
       pendingSelections = rows;
       return;
@@ -223,6 +225,7 @@ export function installLegacyErdBridge(client: ErdApiClient = api): void {
     window.cwApplySelectionsSnapshot({ selections: rows });
   };
   const applyPurchases = (rows: LegacyPurchase[]) => {
+    rootStore.getState().setErdPurchases(rows);
     if (typeof window.cwApplyPurchasesSnapshot !== 'function') {
       pendingPurchases = rows;
       return;
@@ -258,9 +261,22 @@ export function installLegacyErdBridge(client: ErdApiClient = api): void {
     if (key === lastSessionKey) return;
     lastSessionKey = key;
     if (user?.role === 'EMPLOYER') {
-      void bridge.refreshSnapshots();
+      rootStore.getState().setErd({ syncing: true, error: null });
+      void bridge
+        .refreshSnapshots()
+        .then(() => {
+          rootStore.getState().setErd({ syncing: false, updatedAt: Date.now(), error: null });
+        })
+        .catch((error: unknown) => {
+          rootStore.getState().setErd({
+            syncing: false,
+            error: error instanceof Error ? error.message : 'Could not synchronize selections.',
+          });
+        });
       return;
     }
+    rootStore.getState().clearErdSnapshots();
+    rootStore.getState().setErd({ syncing: false, error: null });
     bridge.clearSnapshots();
   };
 
