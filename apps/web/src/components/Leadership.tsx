@@ -1,6 +1,66 @@
-import { inline } from '../legacy/inline';
+import { useState, useSyncExternalStore } from 'react';
+
+import {
+  createFallbackDataUri,
+  filterGalleryPhotos,
+  findPhotoIndexBySrc,
+  GALLERY_TABS,
+  getGalleryTab,
+  openPhotoLightbox,
+  setGalleryTab,
+  subscribeGalleryTab,
+  type GalleryPhoto,
+} from '../ui/gallery';
+
+function GalleryCard({ photo }: { photo: GalleryPhoto }) {
+  const [fallbackSrc, setFallbackSrc] = useState<string | null>(null);
+  const globalIdx = findPhotoIndexBySrc(photo.src);
+  const isPortrait = photo.pos === 'top';
+  const open = () => openPhotoLightbox(globalIdx);
+
+  return (
+    <figure
+      role="button"
+      tabIndex={0}
+      onClick={open}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          open();
+        }
+      }}
+      className="group cursor-pointer bg-slate-50 rounded-2xl overflow-hidden border border-slate-200 hover:border-cwBlue shadow-2xs hover:shadow-lg transition flex flex-col justify-between focus:outline-none focus-visible:ring-2 focus-visible:ring-cwBlue"
+    >
+      <div className="aspect-[4/3] overflow-hidden bg-slate-100 relative">
+        <img
+          src={fallbackSrc ?? photo.src}
+          alt={`${photo.title} — ${photo.sub}`}
+          onError={() => {
+            if (fallbackSrc) return;
+            const next = createFallbackDataUri(photo.title || 'Clickworker Office', photo.accent);
+            if (next) setFallbackSrc(next);
+          }}
+          className={`gallery-photo-img w-full h-full object-cover ${isPortrait ? 'object-top' : 'object-center'} group-hover:scale-105 transition duration-500`}
+        />
+        <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-cwNavy/75 backdrop-blur-2xs text-white text-[10px] font-bold">
+          {photo.category}
+        </span>
+      </div>
+      <figcaption className="p-4 flex items-center justify-between gap-2 bg-white border-t border-slate-100">
+        <div>
+          <div className="font-display font-bold text-sm text-cwNavy">{photo.title}</div>
+          <div className="text-xs text-slate-500 mt-0.5">{photo.sub}</div>
+        </div>
+        <i className="fa-solid fa-expand text-slate-400 group-hover:text-cwBlue text-xs shrink-0" />
+      </figcaption>
+    </figure>
+  );
+}
 
 export default function Leadership() {
+  const activeTab = useSyncExternalStore(subscribeGalleryTab, getGalleryTab, getGalleryTab);
+  const filteredPhotos = filterGalleryPhotos(activeTab);
+
   return (
     <section id="leadership" className="py-16 sm:py-20 bg-white border-t border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -60,49 +120,32 @@ export default function Leadership() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2" id="gallery-tabs">
-              <button
-                type="button"
-                onClick={inline("setGalleryTab('ALL')")}
-                data-gtab="ALL"
-                className="gtab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-cwBlue text-white transition"
-              >
-                {' All Photos (9) '}
-              </button>
-              <button
-                type="button"
-                onClick={inline("setGalleryTab('Workspace & Library')")}
-                data-gtab={'Workspace & Library'}
-                className="gtab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
-              >
-                {' Workspace & Library (1) '}
-              </button>
-              <button
-                type="button"
-                onClick={inline("setGalleryTab('Lounges & Stairs')")}
-                data-gtab={'Lounges & Stairs'}
-                className="gtab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
-              >
-                {' Lounges & Stairs (3) '}
-              </button>
-              <button
-                type="button"
-                onClick={inline("setGalleryTab('Team & Leadership')")}
-                data-gtab={'Team & Leadership'}
-                className="gtab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
-              >
-                {' Team & Leadership (2) '}
-              </button>
-              <button
-                type="button"
-                onClick={inline("setGalleryTab('Team at Work')")}
-                data-gtab="Team at Work"
-                className="gtab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
-              >
-                {' Team at Work (3) '}
-              </button>
+              {GALLERY_TABS.map((tab) => {
+                const isActive = activeTab === tab.value;
+                return (
+                  <button
+                    key={tab.value}
+                    type="button"
+                    onClick={() => setGalleryTab(tab.value)}
+                    data-gtab={tab.value}
+                    aria-pressed={isActive}
+                    className={
+                      isActive
+                        ? 'gtab-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-cwBlue text-white transition'
+                        : 'gtab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition'
+                    }
+                  >
+                    {` ${tab.label} (${tab.count}) `}
+                  </button>
+                );
+              })}
             </div>
           </div>
-          <div id="company-gallery-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" />
+          <div id="company-gallery-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredPhotos.map((photo) => (
+              <GalleryCard key={photo.key} photo={photo} />
+            ))}
+          </div>
         </div>
       </div>
     </section>

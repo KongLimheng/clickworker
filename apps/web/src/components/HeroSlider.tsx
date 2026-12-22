@@ -1,22 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type TouchEvent } from 'react';
 
+import { COMPANY_PHOTOS, openPhotoLightbox } from '../ui/gallery';
+
 const AUTO_MS = 4500;
 const PAUSE_MS = 6000;
 
-/** Photos come from the legacy company gallery once its scripts have loaded. */
-function useCompanyPhotos() {
-  const [photos, setPhotos] = useState<CompanyPhoto[]>([]);
-  useEffect(() => {
-    const read = () => setPhotos([...(window.companyPhotos ?? [])]);
-    if (window.legacyReady) read();
-    window.addEventListener('legacy-ready', read);
-    return () => window.removeEventListener('legacy-ready', read);
-  }, []);
-  return photos;
-}
-
 export default function HeroSlider() {
-  const photos = useCompanyPhotos();
+  const photos = COMPANY_PHOTOS;
   const [index, setIndex] = useState(0);
   const holdUntil = useRef(0);
   const hovering = useRef(false);
@@ -69,7 +59,7 @@ export default function HeroSlider() {
       <div
         id="hero-stage"
         className="relative rounded-2xl overflow-hidden aspect-[4/3] bg-slate-100 cursor-pointer select-none"
-        onClick={() => window.openPhotoLightbox(index)}
+        onClick={() => openPhotoLightbox(index)}
         onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
         onTouchEnd={onTouchEnd}
       >
