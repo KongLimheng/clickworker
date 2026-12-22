@@ -10,8 +10,10 @@ import { installLegacyJobsBridge } from './jobs/bridge';
 import { installLegacyChatBridge } from './chat/bridge';
 import { installLegacyResumeBridge } from './resume/bridge';
 import { installLegacyFilesBridge } from './files/bridge';
+import { installLegacyUiHelpers } from './ui/toasts';
 
-// Install the API session and jobs bridges before App starts loading the legacy scripts.
+// Install legacy-compatible helpers and API bridges before classic scripts load.
+installLegacyUiHelpers();
 installLegacyAuthBridge();
 installLegacyJobsBridge();
 installLegacyChatBridge();
