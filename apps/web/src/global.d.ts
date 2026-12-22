@@ -3,6 +3,7 @@ import type qrcode from 'qrcode-generator';
 
 declare global {
   interface CompanyPhoto {
+    key?: string;
     src: string;
     title: string;
     sub: string;

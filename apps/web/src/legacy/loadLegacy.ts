@@ -8,8 +8,6 @@ const SCRIPTS = [
   'data/demo-accounts',
   'core/storage-state',
   'data/sample-data',
-  'features/company-gallery',
-  'features/photo-lightbox',
   'features/auth',
   'features/shared-ui',
   'features/candidate-portal',

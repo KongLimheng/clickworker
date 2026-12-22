@@ -11,6 +11,5 @@
       renderAuthUI();
       renderAtsPipeline();
       updateApplicationsUI();
-      renderCompanyGallery();
       initHeroSlider();
     });

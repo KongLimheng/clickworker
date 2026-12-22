@@ -1,3 +1,7 @@
+    // Auth Modal State (moved from removed legacy company-gallery.js)
+    let authMode = 'login'; // 'login' | 'register'
+    let authRole = 'seeker'; // 'seeker' | 'employer'
+
     // =====================================================================
     // AUTHENTICATION & ROLE UI FUNCTIONS
     // =====================================================================

@@ -11,9 +11,11 @@ import { installLegacyChatBridge } from './chat/bridge';
 import { installLegacyResumeBridge } from './resume/bridge';
 import { installLegacyFilesBridge } from './files/bridge';
 import { installLegacyUiHelpers } from './ui/toasts';
+import { installLegacyGalleryHelpers } from './ui/gallery';
 
 // Install legacy-compatible helpers and API bridges before classic scripts load.
 installLegacyUiHelpers();
+installLegacyGalleryHelpers();
 installLegacyAuthBridge();
 installLegacyJobsBridge();
 installLegacyChatBridge();
