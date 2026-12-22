@@ -1,14 +1,41 @@
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+
+import { useSession } from '../auth/useSession';
 import { inline } from '../legacy/inline';
+import { loginPath, ROUTES } from '../routes/paths';
 
 export default function Header() {
+  const session = useSession();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const goWorkspace = () => {
+    if (session.status === 'authenticated' && session.user) {
+      const role = session.user.role;
+      void navigate(role === 'EMPLOYER' ? ROUTES.ats : role === 'ADMIN' ? ROUTES.admin : ROUTES.portal);
+      return;
+    }
+    void navigate(loginPath(`${location.pathname}${location.search}`));
+  };
+
+  const goWorkspaceFromMobile = (event: React.MouseEvent<HTMLButtonElement>) => {
+    inline('toggleMobileMenu()')(event);
+    goWorkspace();
+  };
+
+  const goHome = () => {
+    window.DASH?.close?.();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20 gap-2">
           <div className="flex items-center gap-3 shrink-0">
-            <a
-              href="#"
-              onClick={inline('return scrollToPageTop(event)')}
+            <Link
+              to={ROUTES.home}
+              onClick={goHome}
               className="flex items-center group focus:outline-none shrink-0"
               aria-label="Clickworker Co., Ltd. – Home"
               title="Clickworker Co., Ltd."
@@ -18,7 +45,7 @@ export default function Header() {
                 alt="ClickWorker – Smart Recruitment • Cloud ATS"
                 className="h-10 sm:h-14 w-auto transition-transform duration-300 group-hover:scale-105"
               />
-            </a>
+            </Link>
             <button
               id="lang-toggle-btn"
               type="button"
@@ -44,44 +71,48 @@ export default function Header() {
             </button>
           </div>
           <nav className="hidden xl:flex items-center gap-6 text-sm font-semibold text-slate-600">
-            <a href="#jobs" className="hover:text-cwBlue transition-colors inline-flex items-center gap-1.5">
+            <Link
+              to={ROUTES.jobs}
+              className="hover:text-cwBlue transition-colors inline-flex items-center gap-1.5"
+            >
               <i className="fa-solid fa-briefcase text-[13px]" />
               <span data-i18n="nav_jobs">Find Jobs</span>
-            </a>
-            <a
-              href="#talent"
+            </Link>
+            <Link
+              to={ROUTES.talent}
               className="hover:text-cwBlue transition-colors inline-flex items-center gap-1.5"
             >
               <i className="fa-solid fa-users text-[13px]" />
               <span data-i18n="nav_talent">Job Seeker</span>
-            </a>
-            <a
-              href="#how-it-works"
+            </Link>
+            <Link
+              to={ROUTES.howItWorks}
               data-nav-how=""
               className="hover:text-cwBlue transition-colors inline-flex items-center gap-1.5"
             >
               <i className="fa-solid fa-route text-[13px]" />
               <span data-i18n="nav_how">How It Works</span>
-            </a>
-            <a
-              href="#pricing"
+            </Link>
+            <Link
+              to={ROUTES.pricing}
               className="hover:text-cwBlue transition-colors inline-flex items-center gap-1.5"
             >
               <i className="fa-solid fa-tags text-[13px]" />
               <span data-i18n="nav_pricing">Pricing</span>
-            </a>
-            <a
-              href="#ats-employer"
+            </Link>
+            <Link
+              to={ROUTES.ats}
               className="hover:text-cwBlue transition-colors inline-flex items-center gap-1.5"
             >
               <i className="fa-solid fa-diagram-project text-[13px]" />
               <span data-i18n="nav_ats">Pipeline</span>
-            </a>
+            </Link>
           </nav>
           <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               id="nav-workspace-btn"
-              onClick={inline('handleWorkspaceShortcut()')}
+              type="button"
+              onClick={goWorkspace}
               className="relative flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cwBlueLight hover:bg-blue-100 text-cwBlue font-semibold text-xs transition"
             >
               <i id="nav-workspace-icon" className="fa-solid fa-briefcase" />
@@ -192,7 +223,7 @@ export default function Header() {
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
-              onClick={inline('openRolePortal(); toggleMobileMenu();')}
+              onClick={goWorkspaceFromMobile}
               title={'Open my Portal & ATS Status'}
               aria-label="Open my Portal and ATS Status"
               className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
@@ -226,7 +257,8 @@ export default function Header() {
           </div>
           <button
             id="mobile-workspace-btn"
-            onClick={inline('toggleMobileMenu(); handleWorkspaceShortcut();')}
+            type="button"
+            onClick={goWorkspaceFromMobile}
             className="w-full py-2 rounded-xl bg-cwBlue text-white font-bold text-xs flex items-center justify-center gap-2"
           >
             <i className="fa-solid fa-layer-group" />
@@ -234,47 +266,47 @@ export default function Header() {
           </button>
         </div>
         <div className="space-y-1">
-          <a
-            href="#jobs"
+          <Link
+            to={ROUTES.jobs}
             onClick={inline('toggleMobileMenu()')}
             className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-cwBlueLight hover:text-cwBlue"
           >
             <i className="fa-solid fa-briefcase w-4 text-center" />
             <span data-i18n="nav_jobs">Find Jobs</span>
-          </a>
-          <a
-            href="#talent"
+          </Link>
+          <Link
+            to={ROUTES.talent}
             onClick={inline('toggleMobileMenu()')}
             className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-cwBlueLight hover:text-cwBlue"
           >
             <i className="fa-solid fa-users w-4 text-center" />
             <span data-i18n="nav_talent">Job Seeker</span>
-          </a>
-          <a
-            href="#how-it-works"
+          </Link>
+          <Link
+            to={ROUTES.howItWorks}
             data-nav-how=""
             onClick={inline('toggleMobileMenu()')}
             className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-cwBlueLight hover:text-cwBlue"
           >
             <i className="fa-solid fa-route w-4 text-center" />
             <span data-i18n="nav_how">How It Works</span>
-          </a>
-          <a
-            href="#pricing"
+          </Link>
+          <Link
+            to={ROUTES.pricing}
             onClick={inline('toggleMobileMenu()')}
             className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-cwBlueLight hover:text-cwBlue"
           >
             <i className="fa-solid fa-tags w-4 text-center" />
             <span data-i18n="nav_pricing">Pricing</span>
-          </a>
-          <a
-            href="#ats-employer"
+          </Link>
+          <Link
+            to={ROUTES.ats}
             onClick={inline('toggleMobileMenu()')}
             className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-cwBlueLight hover:text-cwBlue"
           >
             <i className="fa-solid fa-diagram-project w-4 text-center" />
             <span data-i18n="nav_ats">Pipeline</span>
-          </a>
+          </Link>
         </div>
         <div className="pt-2 border-t border-slate-100">
           <button

@@ -1,4 +1,8 @@
 import { useEffect } from 'react';
+import type { ReactNode } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
+
+import { useSession } from './auth/useSession';
 import { loadLegacy } from './legacy/loadLegacy';
 import CompanyLogoInput from './components/CompanyLogoInput';
 import ResumeImportInput from './components/ResumeImportInput';
@@ -34,8 +38,43 @@ import PostJobAdPopup from './components/PostJobAdPopup';
 import FeaturedTalents from './components/FeaturedTalents';
 import MessagingDock from './components/MessagingDock';
 import SupportWidget from './components/SupportWidget';
+import { RouteEffects, RouteGuard } from './routes/RouteGuard';
+import {
+  AtsRoute,
+  DashboardRoute,
+  JobDetailRoute,
+  LoginRoute,
+  NotFoundRoute,
+  PortalRoute,
+  PublicPageIntro,
+} from './routes/pages';
+import {
+  normalizePath,
+  resolveRouteAccess,
+  ROUTES,
+  visibleSectionsForPath,
+  type SectionKey,
+} from './routes/paths';
+
+/** Keeps sections mounted (legacy scripts expect their DOM) while showing the route's page. */
+function SectionSlot({ active, children }: { active: boolean; children: ReactNode }) {
+  return <div className={active ? undefined : 'hidden'}>{children}</div>;
+}
 
 export default function App() {
+  const location = useLocation();
+  const session = useSession();
+  const path = normalizePath(location.pathname);
+  const access = resolveRouteAccess({
+    pathname: location.pathname,
+    search: location.search,
+    status: session.status,
+    role: session.user?.role ?? null,
+  });
+  const sections = visibleSectionsForPath(path);
+  const sectionVisible = (key: SectionKey) =>
+    sections[key] && (path !== ROUTES.ats || access.kind === 'allowed');
+
   useEffect(() => {
     void loadLegacy();
   }, []);
@@ -54,15 +93,87 @@ export default function App() {
       <PromoBar />
       <Header />
       <EmployerTopBanner />
-      <Hero />
-      <Jobs />
-      <FeaturedTalents />
-      <Talent />
-      <TechBanner />
-      <HowItWorks />
-      <Pricing />
-      <AtsEmployer />
-      <Leadership />
+      <main id="main-content" tabIndex={-1} className="focus:outline-none">
+        <RouteEffects />
+        <Routes>
+          <Route path={ROUTES.home} element={null} />
+          <Route path={ROUTES.jobs} element={<PublicPageIntro page="jobs" />} />
+          <Route path={ROUTES.jobDetail} element={<JobDetailRoute />} />
+          <Route path={ROUTES.talent} element={<PublicPageIntro page="talent" />} />
+          <Route path={ROUTES.pricing} element={<PublicPageIntro page="pricing" />} />
+          <Route path={ROUTES.howItWorks} element={<PublicPageIntro page="howItWorks" />} />
+          <Route path={ROUTES.about} element={<PublicPageIntro page="about" />} />
+          <Route path={ROUTES.login} element={<LoginRoute />} />
+          <Route
+            path={ROUTES.portal}
+            element={
+              <RouteGuard allowedRoles={['SEEKER']}>
+                <PortalRoute />
+              </RouteGuard>
+            }
+          />
+          <Route
+            path={ROUTES.portalApplications}
+            element={
+              <RouteGuard allowedRoles={['SEEKER']}>
+                <PortalRoute />
+              </RouteGuard>
+            }
+          />
+          <Route
+            path={ROUTES.dashboard}
+            element={
+              <RouteGuard allowedRoles={['SEEKER', 'EMPLOYER', 'ADMIN']}>
+                <DashboardRoute />
+              </RouteGuard>
+            }
+          />
+          <Route
+            path={ROUTES.admin}
+            element={
+              <RouteGuard allowedRoles={['ADMIN']}>
+                <DashboardRoute />
+              </RouteGuard>
+            }
+          />
+          <Route
+            path={ROUTES.ats}
+            element={
+              <RouteGuard allowedRoles={['EMPLOYER']}>
+                <AtsRoute />
+              </RouteGuard>
+            }
+          />
+          <Route path="*" element={<NotFoundRoute />} />
+        </Routes>
+        <SectionSlot active={sectionVisible('hero')}>
+          <Hero />
+        </SectionSlot>
+        <SectionSlot active={sectionVisible('jobs')}>
+          <Jobs />
+        </SectionSlot>
+        <SectionSlot active={sectionVisible('featured')}>
+          <FeaturedTalents />
+        </SectionSlot>
+        <SectionSlot active={sectionVisible('talent')}>
+          <Talent />
+        </SectionSlot>
+        <SectionSlot active={sectionVisible('tech')}>
+          <TechBanner />
+        </SectionSlot>
+        <SectionSlot active={sectionVisible('how')}>
+          <HowItWorks />
+        </SectionSlot>
+        <SectionSlot active={sectionVisible('pricing')}>
+          <Pricing />
+        </SectionSlot>
+        <SectionSlot active={sectionVisible('ats')}>
+          <AtsEmployer />
+        </SectionSlot>
+        <SectionSlot active={sectionVisible('leadership')}>
+          <Leadership />
+        </SectionSlot>
+      </main>
       <SiteFooter />
       <AuthModal />
       <JobModal />

@@ -18,8 +18,10 @@ export default function Hero() {
               </span>
             </div>
             <h1
-              className="font-display font-extrabold text-3xl sm:text-5xl text-white tracking-tight leading-tight mb-4"
+              className="font-display font-extrabold text-3xl sm:text-5xl text-white tracking-tight leading-tight mb-4 focus:outline-none"
               data-i18n="hero_title"
+              data-route-heading
+              tabIndex={-1}
             >
               {' Smart Technical Recruitment & Flexible Career Matching '}
             </h1>

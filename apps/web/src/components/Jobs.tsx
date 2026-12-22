@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { SECTORS } from '@repo/contracts';
 import type { JobDto } from '@repo/contracts';
 
+import { jobDetailPath } from '../routes/paths';
 import { ShareDialog } from '../jobs/ShareDialog';
 import { companyInitials, jobTypeLabel, postedLabel, salaryText } from '../jobs/format';
 import {
   openCompany,
   openJobModal,
-  openJobSplit,
   openPostJobModal,
   openShareJob,
   reloadJobs,
@@ -42,6 +43,7 @@ function typeBadgeClass(type: string): string {
 
 /** Renders one job row/card with save, share, apply and detail actions. */
 function JobCard({ job, savedIds, savingIds }: { job: JobDto; savedIds: string[]; savingIds: string[] }) {
+  const navigate = useNavigate();
   const typeLabel = jobTypeLabel(job.type);
   const isSaved = job.savedByMe === true || savedIds.includes(job.id);
   const saving = savingIds.includes(job.id);
@@ -62,7 +64,9 @@ function JobCard({ job, savedIds, savingIds }: { job: JobDto; savedIds: string[]
         <h3 className="font-display font-extrabold text-base leading-snug">
           <button
             type="button"
-            onClick={() => void openJobSplit(job.id)}
+            onClick={() => {
+              void navigate(jobDetailPath(job.id));
+            }}
             className="text-left text-cwBlue hover:underline"
           >
             {job.title}
@@ -139,7 +143,9 @@ function JobCard({ job, savedIds, savingIds }: { job: JobDto; savedIds: string[]
         </button>
         <button
           type="button"
-          onClick={() => void openJobSplit(job.id)}
+          onClick={() => {
+            void navigate(jobDetailPath(job.id));
+          }}
           className="px-4 py-2.5 rounded-xl bg-cwBlue hover:bg-cwBlueDark text-white text-xs font-bold whitespace-nowrap"
         >
           See more <i className="fa-solid fa-arrow-right" />

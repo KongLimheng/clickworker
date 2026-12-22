@@ -1,12 +1,28 @@
-import { inline } from '../legacy/inline';
+import { useLocation, useNavigate } from 'react-router-dom';
+
+import { useSession } from '../auth/useSession';
+import { loginPath, ROUTES } from '../routes/paths';
 
 export default function FloatingDock() {
+  const session = useSession();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const openDashboard = () => {
+    if (session.status === 'authenticated' && session.user) {
+      void navigate(ROUTES.dashboard);
+      return;
+    }
+    void navigate(loginPath(`${location.pathname}${location.search}`));
+  };
+
   return (
     <div id="floating-dock" className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
       <button
         id="nav-dash-btn"
-        onClick={inline('DASH.open()')}
-        className="hidden inline-flex relative items-center gap-2 px-4 py-3 rounded-full bg-cwBlue hover:bg-cwBlueDark text-white font-bold text-sm shadow-xl ring-1 ring-white/20 transition"
+        type="button"
+        onClick={openDashboard}
+        className="hidden relative items-center gap-2 px-4 py-3 rounded-full bg-cwBlue hover:bg-cwBlueDark text-white font-bold text-sm shadow-xl ring-1 ring-white/20 transition"
         title="Dashboard"
         aria-label="Dashboard"
       >

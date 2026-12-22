@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 import { inline } from '../legacy/inline';
 
 export default function Pricing() {
@@ -135,12 +137,12 @@ export default function Pricing() {
                 The price is calculated automatically for each resume, based on role, experience, skills and
                 language knowledge.
               </p>
-              <a
-                href="#talent"
+              <Link
+                to="/talent"
                 className="mt-6 w-full py-3 rounded-xl bg-cwRed hover:bg-cwRedDark text-white font-bold text-sm text-center transition"
               >
                 <i className="fa-solid fa-id-card" /> <span data-i18n="prc_cta">Browse the Talent Board</span>
-              </a>
+              </Link>
               <div className="mt-4 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-400/15 border border-emerald-400/40 text-emerald-200 text-xs font-bold">
                 <i className="fa-solid fa-gift" />
                 <span data-i18n="prc_free">New Employer / HR accounts get 5 resumes free</span>

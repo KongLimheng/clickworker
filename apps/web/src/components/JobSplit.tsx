@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { JobDto } from '@repo/contracts';
 
 import { useSession } from '../auth/useSession';
@@ -16,6 +17,7 @@ import {
   toggleSave,
 } from '../jobs/store';
 import { useJobs } from '../jobs/useJobs';
+import { jobIdFromPath, ROUTES } from '../routes/paths';
 
 /** Logo tile shared by the similar-jobs list and the detail header. */
 function LogoTile({ job, className }: { job: JobDto; className: string }) {
@@ -48,6 +50,8 @@ function Chip({ label }: { label: string }) {
 export default function JobSplit() {
   const state = useJobs();
   const session = useSession();
+  const location = useLocation();
+  const navigate = useNavigate();
   const split = state.split;
   const current = split.jobs.find((job) => job.id === split.selectedId) ?? split.jobs[0] ?? null;
   const [matchCategories, setMatchCategories] = useState<Set<string> | null>(null);
@@ -55,6 +59,12 @@ export default function JobSplit() {
   const isSeeker = session.status === 'authenticated' && session.user?.role === 'SEEKER';
 
   useOverlayBodyLock(split.open);
+
+  const closeSplit = () => {
+    const onDetailRoute = jobIdFromPath(location.pathname) !== null;
+    closeJobSplit();
+    if (onDetailRoute) void navigate(ROUTES.jobs);
+  };
 
   useEffect(() => {
     if (!split.open || !isSeeker) {
@@ -84,7 +94,7 @@ export default function JobSplit() {
   useEffect(() => {
     if (!split.open) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !state.modal.open && !state.company.open) closeJobSplit();
+      if (event.key === 'Escape' && !state.modal.open && !state.company.open) closeSplit();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
@@ -105,7 +115,7 @@ export default function JobSplit() {
         </div>
         <button
           type="button"
-          onClick={() => closeJobSplit()}
+          onClick={() => closeSplit()}
           className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700"
         >
           <i className="fa-solid fa-xmark mr-1" />
@@ -127,7 +137,7 @@ export default function JobSplit() {
           </div>
           <button
             type="button"
-            onClick={() => closeJobSplit()}
+            onClick={() => closeSplit()}
             className="px-5 py-2.5 rounded-xl bg-cwBlue text-white text-sm font-bold"
           >
             Close
