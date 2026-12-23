@@ -495,4 +495,203 @@ describe('ClickworkerApi', () => {
       code: 'SELECTION_UNLOCK_REQUIRED',
     });
   });
+
+  it('changes a password via POST /auth/change-password', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const api = new ClickworkerApi(BASE_URL);
+    api.setAccessToken('token');
+
+    await expect(api.auth.changePassword({ currentPassword: 'old', newPassword: 'new' })).resolves.toBeUndefined();
+
+    const init = fetchMock.mock.calls[0]?.[1];
+    if (!(init?.headers instanceof Headers)) throw new Error('expected Headers instance');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE_URL}/auth/change-password`);
+    expect(init.method).toBe('POST');
+    expect(init.body).toBe(JSON.stringify({ currentPassword: 'old', newPassword: 'new' }));
+  });
+
+  it('gets a public user profile via GET /users/:id/public', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const user = { id: 'u-1', role: 'EMPLOYER', companyName: 'Acme', companySlug: 'acme' };
+    fetchMock.mockResolvedValueOnce(jsonResponse({ user }));
+    const api = new ClickworkerApi(BASE_URL);
+
+    const result = await api.users.getPublic('u-1');
+
+    expect(result).toEqual({ user });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE_URL}/users/u-1/public`);
+  });
+
+  it('lists employer bookmarks and reads a bookmark status', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const list = { data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } };
+    const status = { bookmarked: true, unlocked: true, quote: { total: 4.5, priceCents: 450, breakdown: [], freeUnlocksLeft: 4, hasPurchased: false, pendingPayment: false } };
+    fetchMock.mockResolvedValueOnce(jsonResponse(list)).mockResolvedValueOnce(jsonResponse(status));
+    const api = new ClickworkerApi(BASE_URL);
+
+    const listed = await api.bookmarks.list({ q: 'x', page: 1, limit: 10 });
+    const stat = await api.bookmarks.status('resume-1');
+
+    expect(listed).toEqual(list);
+    expect(stat).toEqual(status);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE_URL}/bookmarks?q=x&page=1&limit=10`);
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(`${BASE_URL}/resumes/resume-1/bookmark`);
+  });
+
+  it('lists employer uploads and deletes an upload', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const list = { data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } };
+    fetchMock.mockResolvedValueOnce(jsonResponse(list)).mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const api = new ClickworkerApi(BASE_URL);
+    api.setAccessToken('token');
+
+    const listed = await api.uploads.listMine({ kind: 'CV', page: 1, limit: 10 });
+    await expect(api.uploads.delete('file-1')).resolves.toBeUndefined();
+
+    expect(listed).toEqual(list);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE_URL}/uploads/mine?kind=CV&page=1&limit=10`);
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(`${BASE_URL}/uploads/file-1`);
+    expect(fetchMock.mock.calls[1]?.[1]?.method).toBe('DELETE');
+  });
+
+  it('calls admin endpoints', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchMock);
+    const stats = {
+      users: { total: 1, seekers: 1, employers: 0, suspended: 0, admins: 0 },
+      jobs: { total: 2, live: 1, expired: 0, drafts: 1 },
+      resumes: { published: 3, pendingApproval: 0, rejected: 0 },
+      applications: { total: 0, hired: 0 },
+      revenue: { gross: 0, ownerShare: 0, platformShare: 0, paidPurchases: 0 },
+      payouts: { pendingCount: 0, pendingAmount: 0, paidAmount: 0 },
+      purchases: { pendingVerification: 0 },
+      stages: [],
+      generatedAt: '2026-01-01T00:00:00.000Z',
+    };
+    const user = {
+      id: 'u-1',
+      role: 'EMPLOYER',
+      status: 'ACTIVE',
+      email: null,
+      phone: null,
+      name: null,
+      photoUrl: null,
+      telegram: null,
+      linkedin: null,
+      location: null,
+      headline: null,
+      preferredWorkType: null,
+      skills: [],
+      languages: [],
+      yearsExperience: null,
+      companyName: 'Acme',
+      companySlug: 'acme',
+      companyLogoUrl: null,
+      contactName: null,
+      contactTitle: null,
+      companySector: null,
+      companySize: null,
+      companyAddress: null,
+      companyWebsite: null,
+      companyDescription: null,
+      freeResumeUnlocks: 0,
+      lastLoginAt: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      counts: { jobs: 0, resumes: 0, applications: 0 },
+    };
+    const purchase = {
+      id: 'p-1', resumeId: 'r-1', resumeHeadline: 'Test Resume', employerId: 'e-1',
+      companyName: 'Acme', amount: 4.5, listPrice: 4.5, ownerShare: 3.15, platformShare: 1.35,
+      status: 'PAID', free: false, paymentId: 'payment-1', paymentStatus: 'PAID',
+      paymentExpiresAt: null, paymentRef: null, txnId: 'TXN-1',
+      createdAt: '2026-01-01T00:00:00.000Z', paidAt: '2026-01-01T00:00:00.000Z', refundedAt: null,
+    };
+    const job = {
+      id: 'j-1', employerId: 'e-1', title: 'Job', khmerTitle: null, companyName: 'Acme',
+      companyLogoUrl: null, coverUrl: null, category: 'Engineering & CAD', type: 'FULL_TIME',
+      status: 'PUBLISHED', salary: { min: 500, max: 800, currency: 'USD', period: 'MONTH', negotiable: false, text: '$500 – $800' },
+      location: 'Phnom Penh', posts: 1, schedule: 'Mon-Fri', description: 'desc', requirements: [], benefits: [],
+      views: 0, publishedAt: '2026-01-01T00:00:00.000Z', expiresAt: '2027-01-01T00:00:00.000Z',
+      createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+    const resume = {
+      id: 'r-1', ownerId: 'u-1', applicantName: 'Test', photoUrl: null, headline: 'Test Resume',
+      khmerHeadline: null, category: 'Engineering & CAD', workType: 'FULL_TIME',
+      salary: { min: 500, max: 800, currency: 'USD', period: 'MONTH', negotiable: false, text: '$500 – $800' },
+      location: 'Phnom Penh', provinces: ['Phnom Penh'], coverUrl: null, yearsExperience: 2,
+      skills: [], languages: [], summary: 'desc', background: null, highlights: [], tools: null,
+      availability: 'Available immediately', status: 'AVAILABLE', published: true, approval: 'APPROVED',
+      reviewNote: null, experience: [], education: [], certifications: [], references: [],
+      attachmentCount: 0, contactLocked: false, price: 0,
+      createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(stats))
+      .mockResolvedValueOnce(jsonResponse({ data: [user], meta: { page: 1, limit: 10, total: 1, totalPages: 1 } }))
+      .mockResolvedValueOnce(jsonResponse({ user }))
+      .mockResolvedValueOnce(jsonResponse({ user }))
+      .mockResolvedValueOnce(jsonResponse({ data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } }))
+      .mockResolvedValueOnce(jsonResponse({ job }))
+      .mockResolvedValueOnce(jsonResponse({ data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } }))
+      .mockResolvedValueOnce(jsonResponse({ resume }))
+      .mockResolvedValueOnce(jsonResponse({ resume }))
+      .mockResolvedValueOnce(jsonResponse({ data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } }))
+      .mockResolvedValueOnce(jsonResponse({ purchase }))
+      .mockResolvedValueOnce(jsonResponse({ purchase }))
+      .mockResolvedValueOnce(jsonResponse({ data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } }))
+    const api = new ClickworkerApi(BASE_URL);
+    api.setAccessToken('admin-token');
+
+    const s = await api.admin.stats();
+    const users = await api.admin.listUsers({ page: 1, limit: 10 });
+    await api.admin.updateUser('u-1', { status: 'ACTIVE', role: 'EMPLOYER' });
+    const updated = await api.admin.updateUser('u-1', { status: 'ACTIVE', role: 'EMPLOYER' });
+    const jobs = await api.admin.listJobs({ page: 1, limit: 10 });
+    await api.admin.updateJob('j-1', { status: 'PUBLISHED' });
+    const resumes = await api.admin.listResumes({ page: 1, limit: 10 });
+    const approved = await api.admin.approveResume('r-1', 'looks good');
+    const rejected = await api.admin.rejectResume('r-2', 'needs work');
+    const purchases = await api.admin.listPurchases({ page: 1, limit: 10 });
+    const verified = await api.admin.verifyPurchase('p-1', 'TXN-1');
+    const refunded = await api.admin.refundPurchase('p-2', 'duplicate');
+    const audits = await api.admin.listAuditLogs({ page: 1, limit: 10 });
+
+    expect(s).toEqual(stats);
+    expect(users).toEqual({ data: [user], meta: { page: 1, limit: 10, total: 1, totalPages: 1 } });
+    expect(updated).toEqual({ user: expect.objectContaining({ id: 'u-1' }) });
+    expect(jobs).toEqual({ data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } });
+    expect(resumes).toEqual({ data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } });
+    expect(approved).toEqual({ resume });
+    expect(rejected).toEqual({ resume });
+    expect(purchases).toEqual({ data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } });
+    expect(verified).toEqual({ purchase });
+    expect(refunded).toEqual({ purchase });
+    expect(audits).toEqual({ data: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${BASE_URL}/admin/stats`);
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(`${BASE_URL}/admin/users?page=1&limit=10`);
+    expect(fetchMock.mock.calls[2]?.[0]).toBe(`${BASE_URL}/admin/users/u-1`);
+    expect(fetchMock.mock.calls[2]?.[1]?.method).toBe('PATCH');
+    expect(fetchMock.mock.calls[2]?.[1]?.body).toBe(JSON.stringify({ status: 'ACTIVE', role: 'EMPLOYER' }));
+    expect(fetchMock.mock.calls[4]?.[0]).toBe(`${BASE_URL}/admin/jobs?page=1&limit=10`);
+    expect(fetchMock.mock.calls[5]?.[0]).toBe(`${BASE_URL}/admin/jobs/j-1`);
+    expect(fetchMock.mock.calls[5]?.[1]?.method).toBe('PATCH');
+    expect(fetchMock.mock.calls[5]?.[1]?.body).toBe(JSON.stringify({ status: 'PUBLISHED' }));
+    expect(fetchMock.mock.calls[6]?.[0]).toBe(`${BASE_URL}/admin/resumes?page=1&limit=10`);
+    expect(fetchMock.mock.calls[7]?.[0]).toBe(`${BASE_URL}/admin/resumes/r-1/approve`);
+    expect(fetchMock.mock.calls[7]?.[1]?.body).toBe(JSON.stringify({ note: 'looks good' }));
+    expect(fetchMock.mock.calls[8]?.[0]).toBe(`${BASE_URL}/admin/resumes/r-2/reject`);
+    expect(fetchMock.mock.calls[8]?.[1]?.body).toBe(JSON.stringify({ note: 'needs work' }));
+    expect(fetchMock.mock.calls[9]?.[0]).toBe(`${BASE_URL}/admin/purchases?page=1&limit=10`);
+    expect(fetchMock.mock.calls[10]?.[0]).toBe(`${BASE_URL}/admin/purchases/p-1/verify`);
+    expect(fetchMock.mock.calls[10]?.[1]?.body).toBe(JSON.stringify({ txnId: 'TXN-1' }));
+    expect(fetchMock.mock.calls[11]?.[0]).toBe(`${BASE_URL}/admin/purchases/p-2/refund`);
+    expect(fetchMock.mock.calls[11]?.[1]?.body).toBe(JSON.stringify({ reason: 'duplicate' }));
+    expect(fetchMock.mock.calls[12]?.[0]).toBe(`${BASE_URL}/admin/audit-logs?page=1&limit=10`);
+  });
 });

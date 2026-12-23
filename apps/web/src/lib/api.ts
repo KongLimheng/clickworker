@@ -11,6 +11,7 @@ import {
   type AtsCandidateListQuerySchema,
   AtsCandidateResponseSchema,
   AuthResponseSchema,
+  type ChangePasswordRequestSchema,
   ChatMessageListSchema,
   ChatMessageResponseSchema,
   ChatThreadListSchema,
@@ -46,6 +47,7 @@ import {
   type PurchaseListQuerySchema,
   PurchaseListSchema,
   PurchaseResponseSchema,
+  PublicUserResponseSchema,
   type RegisterRequestSchema,
   type RequestPayoutRequestSchema,
   type ResumeListQuerySchema,
@@ -54,6 +56,9 @@ import {
   ResumeResponseSchema,
   ResumeWithCompletenessSchema,
   type SeekerProfileUpdateSchema,
+  BookmarkListSchema,
+  type BookmarkListQuerySchema,
+  BookmarkStatusSchema,
   SelectionListSchema,
   SelectionResponseSchema,
   type SendChatMessageRequestSchema,
@@ -61,10 +66,23 @@ import {
   type UpdateJobRequestSchema,
   type UpdateResumeRequestSchema,
   type UpdateSelectionRequestSchema,
+  type UploadListQuerySchema,
   type UploadQuerySchema,
+  UploadListSchema,
   UploadResponseSchema,
   UserResponseSchema,
   type ApiErrorBody,
+  AdminStatsSchema,
+  type AdminUserListQuerySchema,
+  AdminUserListSchema,
+  type AdminUpdateUserRequestSchema,
+  type AdminJobListQuerySchema,
+  AdminJobListSchema,
+  type AdminUpdateJobRequestSchema,
+  type AdminResumeListQuerySchema,
+  type AdminPurchaseListQuerySchema,
+  type AdminAuditListQuerySchema,
+  AuditLogListSchema,
   type ApiUser,
   type AuthResponse,
   type UploadDto,
@@ -286,12 +304,16 @@ export class ClickworkerApi {
     refresh: (): Promise<AuthResponse> => this.post('/auth/refresh', AuthResponseSchema),
     logout: (): Promise<void> => this.post('/auth/logout', z.void()),
     me: (): Promise<{ user: ApiUser }> => this.get('/auth/me', UserResponseSchema),
+    changePassword: (payload: z.input<typeof ChangePasswordRequestSchema>) =>
+      this.post('/auth/change-password', z.void(), payload),
   };
 
   readonly users = {
     me: (): Promise<{ user: ApiUser }> => this.get('/users/me', UserResponseSchema),
     updateMe: (payload: ProfileUpdateInput): Promise<{ user: ApiUser }> =>
       this.patch('/users/me', UserResponseSchema, payload),
+    getPublic: (id: string) =>
+      this.get(`/users/${encodeURIComponent(id)}/public`, PublicUserResponseSchema),
   };
 
   readonly meta = (): Promise<z.output<typeof MetaSchema>> => this.get('/meta', MetaSchema);
@@ -323,6 +345,20 @@ export class ClickworkerApi {
     list: (filters?: Partial<z.output<typeof CompanyListQuerySchema>>) =>
       this.get(`/companies${queryString(filters)}`, CompanyListSchema),
     get: (slug: string) => this.get(`/companies/${encodeURIComponent(slug)}`, CompanyResponseSchema),
+  };
+
+  readonly bookmarks = {
+    list: (filters?: Partial<z.output<typeof BookmarkListQuerySchema>>) =>
+      this.get(`/bookmarks${queryString(filters)}`, BookmarkListSchema),
+    status: (id: string) =>
+      this.get(`/resumes/${encodeURIComponent(id)}/bookmark`, BookmarkStatusSchema),
+  };
+
+  readonly uploads = {
+    listMine: (filters?: Partial<z.output<typeof UploadListQuerySchema>>) =>
+      this.get(`/uploads/mine${queryString(filters)}`, UploadListSchema),
+    delete: (id: string) =>
+      this.delete(`/uploads/${encodeURIComponent(id)}`, z.void()),
   };
 
   readonly resumes = {
@@ -420,6 +456,32 @@ export class ClickworkerApi {
         idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
       ),
     cancel: (id: string) => this.delete(`/payouts/${id}`, z.void()),
+  };
+
+  readonly admin = {
+    stats: () => this.get('/admin/stats', AdminStatsSchema),
+    listUsers: (filters?: Partial<z.output<typeof AdminUserListQuerySchema>>) =>
+      this.get(`/admin/users${queryString(filters)}`, AdminUserListSchema),
+    updateUser: (id: string, payload: z.input<typeof AdminUpdateUserRequestSchema>) =>
+      this.patch(`/admin/users/${id}`, UserResponseSchema, payload),
+    listJobs: (filters?: Partial<z.output<typeof AdminJobListQuerySchema>>) =>
+      this.get(`/admin/jobs${queryString(filters)}`, AdminJobListSchema),
+    updateJob: (id: string, payload: z.input<typeof AdminUpdateJobRequestSchema>) =>
+      this.patch(`/admin/jobs/${id}`, JobResponseSchema, payload),
+    listResumes: (filters?: Partial<z.output<typeof AdminResumeListQuerySchema>>) =>
+      this.get(`/admin/resumes${queryString(filters)}`, ResumeListSchema),
+    approveResume: (id: string, note = '') =>
+      this.post(`/admin/resumes/${id}/approve`, ResumeResponseSchema, { note }),
+    rejectResume: (id: string, note: string) =>
+      this.post(`/admin/resumes/${id}/reject`, ResumeResponseSchema, { note }),
+    listPurchases: (filters?: Partial<z.output<typeof AdminPurchaseListQuerySchema>>) =>
+      this.get(`/admin/purchases${queryString(filters)}`, PurchaseListSchema),
+    verifyPurchase: (id: string, txnId?: string) =>
+      this.post(`/admin/purchases/${id}/verify`, PurchaseResponseSchema, { txnId }),
+    refundPurchase: (id: string, reason: string) =>
+      this.post(`/admin/purchases/${id}/refund`, PurchaseResponseSchema, { reason }),
+    listAuditLogs: (filters?: Partial<z.output<typeof AdminAuditListQuerySchema>>) =>
+      this.get(`/admin/audit-logs${queryString(filters)}`, AuditLogListSchema),
   };
 
   readonly files = {
